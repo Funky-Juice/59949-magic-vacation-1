@@ -1,7 +1,6 @@
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CssoWebpackPlugin = require('csso-webpack-plugin').default;
 const CopyPlugin = require('copy-webpack-plugin');
-const WriteFilePlugin = require('write-file-webpack-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const path = require('path');
 
@@ -18,11 +17,17 @@ module.exports = {
     modules: ['./node_modules/'],
   },
   mode: 'development',
-  devtool: `source-map`,
+  devtool: 'source-map',
   devServer: {
-    contentBase: path.join(__dirname, 'build'),
+    static: {
+      directory: path.join(__dirname, 'build'),
+    },
     host: '0.0.0.0',
-    port: 7777
+    port: 7777,
+    hot: false,
+    devMiddleware: {
+      writeToDisk: true,
+    },
   },
   output: {
     path: path.join(__dirname, 'build'),
@@ -46,7 +51,12 @@ module.exports = {
           },
           {
             loader: "sass-loader",
-            options: { sourceMap: true },
+            options: {
+              sourceMap: true,
+              sassOptions: {
+                silenceDeprecations: ["import"],
+              },
+            },
           }
         ],
       },
@@ -71,7 +81,7 @@ module.exports = {
           {
             loader: 'html-loader',
             options: {
-              attributes: false
+              sources: false
             }
           },
           {
@@ -87,7 +97,6 @@ module.exports = {
     ]
   },
   plugins: [
-    new WriteFilePlugin(),
     new HtmlWebpackPlugin({
       filename: 'index.html',
       template: 'source/index.html',
@@ -96,34 +105,36 @@ module.exports = {
       filename: 'css/style.min.css',
       chunkFilename: "[id].css"
     }),
+    // processAssets в Webpack 5 обрабатывает и только что созданный файл,
+    // поэтому повторный postfix «min» нужно отсечь.
     new CssoWebpackPlugin({
       pluginOutputPostfix: 'min'
+    }, (file) => file.endsWith('.css') && !file.includes('.min.min.')),
+    new CopyPlugin({
+      patterns: [
+        {
+          from: "source/fonts/**/*.{woff,woff2}",
+          to: "fonts/[name][ext]",
+          noErrorOnMissing: true,
+        },
+        {
+          from: "**/*",
+          context: path.resolve(__dirname, "source/img"),
+          to: "img",
+          noErrorOnMissing: true,
+        },
+        {
+          from: "source/*.ico",
+          to: "[name][ext]",
+          noErrorOnMissing: true,
+        },
+        {
+          from: "**/*",
+          context: path.resolve(__dirname, "source/3d"),
+          to: "3d",
+          noErrorOnMissing: true,
+        },
+      ],
     }),
-    new CopyPlugin([
-      {
-        from: "source/fonts/**/*.{woff,woff2}",
-        to: path.join(__dirname, 'build', 'fonts'),
-        flatten: true,
-      },
-      {
-        from: "source/img/**",
-        to: path.join(__dirname, 'build'),
-        transformPath(targetPath) {
-          return targetPath.replace(`source${path.sep}`, '');
-        },
-      },
-      {
-        from: "source/*.ico",
-        to: path.join(__dirname, 'build'),
-        flatten: true,
-      },
-      {
-        from: "source/3d/**",
-        to: path.join(__dirname, 'build'),
-        transformPath(targetPath) {
-          return targetPath.replace(`source${path.sep}`, '');
-        },
-      }
-    ]),
   ]
 };
