@@ -1,4 +1,4 @@
-import {initSVGAnimation, animatePrizesCount} from './prizes-svg';
+import {initSVGAnimation, animatePrizesCount, stopPrizesAnimation, isPrizesAnimationComplete} from './prizes-svg';
 import textTransform from './text-transform';
 import slider from './slider';
 import Timer from './game-timer';
@@ -8,9 +8,36 @@ const timer = new Timer();
 slider();
 
 export default () => {
+  let prizesRevealId = 0;
+
+  const revealPrizesVisited = (screen) => {
+    const revealId = prizesRevealId + 1;
+    prizesRevealId = revealId;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (revealId !== prizesRevealId) {
+          return;
+        }
+
+        screen.classList.add(`is-visited`);
+      });
+    });
+  };
+
   document.body.addEventListener(`screenChanged`, (evt) => {
     if (timer.requestId) {
       timer.destroy();
+    }
+
+    if (evt.detail.screenName !== `prizes`) {
+      const prizesScreen = document.getElementById(`prizes`);
+
+      if (prizesScreen && !isPrizesAnimationComplete()) {
+        prizesRevealId += 1;
+        prizesScreen.classList.remove(`is-visited`);
+        stopPrizesAnimation();
+      }
     }
 
     switch (evt.detail.screenName) {
@@ -27,10 +54,7 @@ export default () => {
         if (!evt.detail.screenElement.classList.contains(`is-visited`)) {
           initSVGAnimation();
           animatePrizesCount();
-
-          setTimeout(() => {
-            evt.detail.screenElement.classList.add(`is-visited`);
-          }, 100);
+          revealPrizesVisited(evt.detail.screenElement);
         }
         break;
       case `rules`:

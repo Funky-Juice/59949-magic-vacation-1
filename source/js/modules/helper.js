@@ -3,9 +3,14 @@ export const animateDigits = (elem, initVal, lastVal, duration) => {
   let startTime = null;
   let lastTime = null;
   let requestId = null;
+  let cancelled = false;
   const fpsInterval = 1000 / fps;
 
   const step = (currentTime) => {
+    if (cancelled) {
+      return;
+    }
+
     if (!startTime) {
       startTime = currentTime;
       lastTime = currentTime;
@@ -30,4 +35,13 @@ export const animateDigits = (elem, initVal, lastVal, duration) => {
   };
 
   requestId = window.requestAnimationFrame(step);
+
+  return () => {
+    cancelled = true;
+
+    if (requestId !== null) {
+      window.cancelAnimationFrame(requestId);
+      requestId = null;
+    }
+  };
 };
