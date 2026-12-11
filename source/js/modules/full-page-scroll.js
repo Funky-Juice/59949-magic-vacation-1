@@ -17,6 +17,7 @@ export default class FullPageScroll {
     this.menuElements = document.querySelectorAll(`.page-header__menu .js-menu-link`);
 
     this.activeScreen = 0;
+    this.visibilityReady = false;
     this.onScrollHandler = this.onScroll.bind(this);
     this.onUrlHashChengedHandler = this.onUrlHashChanged.bind(this);
   }
@@ -24,6 +25,7 @@ export default class FullPageScroll {
   init() {
     document.addEventListener(`wheel`, throttle(this.onScrollHandler, this.THROTTLE_TIMEOUT, {trailing: false}));
     window.addEventListener(`popstate`, this.onUrlHashChengedHandler);
+    window.addEventListener(`hashchange`, this.onUrlHashChengedHandler);
 
     this.onUrlHashChanged();
   }
@@ -52,7 +54,13 @@ export default class FullPageScroll {
 
   onUrlHashChanged() {
     const newIndex = Array.from(this.screenElements).findIndex((screen) => location.hash.slice(1) === screen.id);
-    this.activeScreen = (newIndex < 0) ? 0 : newIndex;
+    const nextScreen = (newIndex < 0) ? 0 : newIndex;
+
+    if (this.visibilityReady && nextScreen === this.activeScreen) {
+      return;
+    }
+
+    this.activeScreen = nextScreen;
     this.changePageDisplay();
   }
 
@@ -67,10 +75,29 @@ export default class FullPageScroll {
       screen.classList.add(`screen--hidden`);
       screen.classList.remove(`active`);
     });
-    this.screenElements[this.activeScreen].classList.remove(`screen--hidden`);
+    const activeScreen = this.screenElements[this.activeScreen];
+    activeScreen.classList.remove(`screen--hidden`);
+    this.syncScreenHash(activeScreen.id);
+    this.visibilityReady = true;
     setTimeout(() => {
-      this.screenElements[this.activeScreen].classList.add(`active`);
+      if (this.screenElements[this.activeScreen] === activeScreen) {
+        activeScreen.classList.add(`active`);
+      }
     }, 100);
+  }
+
+  syncScreenHash(screenId) {
+    const hash = `#${screenId}`;
+
+    if (location.hash === hash) {
+      return;
+    }
+
+    if (location.hash) {
+      history.pushState(null, ``, hash);
+    } else {
+      history.replaceState(null, ``, hash);
+    }
   }
 
   changeActiveMenuItem() {
