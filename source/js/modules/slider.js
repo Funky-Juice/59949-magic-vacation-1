@@ -1,7 +1,26 @@
 import Swiper from "swiper";
 
+let storySlider;
+
+export const isStorySliderActive = () => Boolean(storySlider);
+
+export const isStorySliderBeginning = () => Boolean(storySlider && storySlider.isBeginning);
+
+export const isStorySliderEnd = () => Boolean(storySlider && storySlider.isEnd);
+
+export const slideStoryNext = () => {
+  if (storySlider) {
+    storySlider.slideNext();
+  }
+};
+
+export const slideStoryPrev = () => {
+  if (storySlider) {
+    storySlider.slidePrev();
+  }
+};
+
 export default () => {
-  let storySlider;
   let sliderContainer = document.getElementById(`story`);
 
   const slide1Background = `url("img/slide1.jpg"), linear-gradient(180deg, rgba(83, 65, 118, 0) 0%, #523E75 16.85%)`;

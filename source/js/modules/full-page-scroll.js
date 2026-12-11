@@ -1,4 +1,11 @@
 import throttle from 'lodash/throttle';
+import {
+  isStorySliderActive,
+  isStorySliderBeginning,
+  isStorySliderEnd,
+  slideStoryNext,
+  slideStoryPrev,
+} from './slider';
 
 export default class FullPageScroll {
   constructor() {
@@ -23,10 +30,14 @@ export default class FullPageScroll {
 
   onScroll(evt) {
     if (this.scrollFlag) {
-      const previousScreen = this.activeScreen;
-      this.reCalculateActiveScreenPosition(evt.deltaY);
-      if (previousScreen !== this.activeScreen) {
-        this.changePageDisplay();
+      const storyChapterChanged = this.scrollStoryChapter(evt.deltaY);
+
+      if (!storyChapterChanged) {
+        const previousScreen = this.activeScreen;
+        this.reCalculateActiveScreenPosition(evt.deltaY);
+        if (previousScreen !== this.activeScreen) {
+          this.changePageDisplay();
+        }
       }
     }
     this.scrollFlag = false;
@@ -80,6 +91,30 @@ export default class FullPageScroll {
     });
 
     document.body.dispatchEvent(event);
+  }
+
+  scrollStoryChapter(delta) {
+    const screen = this.screenElements[this.activeScreen];
+
+    if (!screen || screen.id !== `story` || !isStorySliderActive()) {
+      return false;
+    }
+
+    if (delta > 0) {
+      if (isStorySliderEnd()) {
+        return false;
+      }
+
+      slideStoryNext();
+      return true;
+    }
+
+    if (isStorySliderBeginning()) {
+      return false;
+    }
+
+    slideStoryPrev();
+    return true;
   }
 
   reCalculateActiveScreenPosition(delta) {
