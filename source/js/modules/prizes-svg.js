@@ -1,5 +1,13 @@
 import {animateDigits} from './helper.js';
 
+const SECONDARY_PRIZE_DELAY = 6300;
+const ADDITIONAL_PRIZE_DELAY = 8000;
+const SECONDARY_PRIZE_DURATION = 500;
+const FRAME_MS = 1000 / 12;
+// 12 кадров в секунду и смена одного числа короче секунды: 11 кадров — верхняя граница.
+const ADDITIONAL_PRIZE_FRAMES = 11;
+const ADDITIONAL_PRIZE_DURATION = Math.round(ADDITIONAL_PRIZE_FRAMES * FRAME_MS);
+
 export const initSVGAnimation = function () {
   const svgObjectsList = document.querySelectorAll(`.prizes__list object`);
 
@@ -14,12 +22,9 @@ export const initSVGAnimation = function () {
 };
 
 export const animatePrizesCount = () => {
-  const secondaryPrizeDelay = 6300;
-  const additionalPrizeDelay = 8000;
-
-  if ((window.innerWidth / window.innerHeight < 1) || (window.innerWidth < 769)) {
-    return;
-  }
+  const portrait = window.matchMedia(`(orientation: portrait)`).matches;
+  const secondaryPrizeDelay = portrait ? 0 : SECONDARY_PRIZE_DELAY;
+  const additionalPrizeDelay = portrait ? 0 : ADDITIONAL_PRIZE_DELAY;
 
   const secondaryPrizeCountElem = document.querySelector(`.prizes__item--cases .prizes__count`);
   const additionalPrizeCountElem = document.querySelector(`.prizes__item--codes .prizes__count`);
@@ -29,7 +34,7 @@ export const animatePrizesCount = () => {
     secondaryPrizeCountElem.innerHTML = initVal;
 
     setTimeout(() => {
-      animateDigits(secondaryPrizeCountElem, initVal, 7, 500);
+      animateDigits(secondaryPrizeCountElem, initVal, 7, SECONDARY_PRIZE_DURATION);
     }, secondaryPrizeDelay);
   }
 
@@ -38,7 +43,7 @@ export const animatePrizesCount = () => {
     additionalPrizeCountElem.innerHTML = initVal;
 
     setTimeout(() => {
-      animateDigits(additionalPrizeCountElem, initVal, 900, 600);
+      animateDigits(additionalPrizeCountElem, initVal, 900, ADDITIONAL_PRIZE_DURATION);
     }, additionalPrizeDelay);
   }
 };
