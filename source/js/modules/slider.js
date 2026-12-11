@@ -112,18 +112,34 @@ export default () => {
     }
   };
 
-  const removeSlider = (evt) => {
-    if (evt.detail.screenName !== `story`) {
-      window.removeEventListener(`resize`, setSlider);
-      document.body.removeEventListener(`screenChanged`, removeSlider);
+  let storyActive = false;
 
-      pageContainer.dataset.colorTheme = ``;
-      storySlider.destroy();
+  const onResize = () => {
+    if (storyActive) {
+      setSlider();
     }
   };
 
-  window.addEventListener(`resize`, setSlider);
-  document.body.addEventListener(`screenChanged`, removeSlider);
+  const onScreenChanged = (evt) => {
+    if (evt.detail.screenName === `story`) {
+      storyActive = true;
+      setSlider();
+      return;
+    }
 
-  setSlider();
+    if (!storyActive) {
+      return;
+    }
+
+    storyActive = false;
+    pageContainer.dataset.colorTheme = ``;
+
+    if (storySlider) {
+      storySlider.destroy();
+      storySlider = null;
+    }
+  };
+
+  window.addEventListener(`resize`, onResize);
+  document.body.addEventListener(`screenChanged`, onScreenChanged);
 };
