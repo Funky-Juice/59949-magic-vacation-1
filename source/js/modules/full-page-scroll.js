@@ -15,7 +15,7 @@ export default class FullPageScroll {
   }
 
   init() {
-    document.addEventListener(`wheel`, throttle(this.onScrollHandler, this.THROTTLE_TIMEOUT, {trailing: true}));
+    document.addEventListener(`wheel`, throttle(this.onScrollHandler, this.THROTTLE_TIMEOUT, {trailing: false}));
     window.addEventListener(`popstate`, this.onUrlHashChengedHandler);
 
     this.onUrlHashChanged();
@@ -23,9 +23,9 @@ export default class FullPageScroll {
 
   onScroll(evt) {
     if (this.scrollFlag) {
+      const previousScreen = this.activeScreen;
       this.reCalculateActiveScreenPosition(evt.deltaY);
-      const currentPosition = this.activeScreen;
-      if (currentPosition !== this.activeScreen) {
+      if (previousScreen !== this.activeScreen) {
         this.changePageDisplay();
       }
     }
