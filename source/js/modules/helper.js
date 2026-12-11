@@ -2,7 +2,8 @@ export const animateDigits = (elem, initVal, lastVal, duration) => {
   const fps = 12;
   let startTime = null;
   let lastTime = null;
-  let fpsInterval = 1000 / fps;
+  let requestId = null;
+  const fpsInterval = 1000 / fps;
 
   const step = (currentTime) => {
     if (!startTime) {
@@ -10,7 +11,7 @@ export const animateDigits = (elem, initVal, lastVal, duration) => {
       lastTime = currentTime;
     }
 
-    let timePassed = currentTime - lastTime;
+    const timePassed = currentTime - lastTime;
 
     if (timePassed > fpsInterval) {
       const progress = Math.min((currentTime - startTime) / duration, 1);
@@ -19,11 +20,14 @@ export const animateDigits = (elem, initVal, lastVal, duration) => {
       lastTime = currentTime;
 
       if (progress >= 1) {
-        return window.cancelAnimationFrame(window.requestAnimationFrame(step));
+        window.cancelAnimationFrame(requestId);
+        requestId = null;
+        return;
       }
     }
-    return window.requestAnimationFrame(step);
+
+    requestId = window.requestAnimationFrame(step);
   };
 
-  window.requestAnimationFrame(step);
+  requestId = window.requestAnimationFrame(step);
 };
