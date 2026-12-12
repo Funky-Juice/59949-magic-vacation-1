@@ -9,6 +9,7 @@ import social from './modules/social.js';
 import screenChangeHandler from './modules/screen-change-handler';
 import FullPageScroll from './modules/full-page-scroll';
 import resultsScreenSetSVGAttr from './modules/results-svg';
+import {initTripScene} from './modules/canvas/trip/index.js';
 
 // init modules
 mobileHeight();
@@ -20,6 +21,7 @@ form();
 social();
 screenChangeHandler();
 resultsScreenSetSVGAttr();
+initTripScene();
 
 const fullPageScroll = new FullPageScroll();
 fullPageScroll.init();

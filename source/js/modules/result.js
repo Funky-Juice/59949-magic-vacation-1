@@ -1,34 +1,60 @@
+import {startTripScene, stopTripScene} from './canvas/trip/index.js';
+
 export default () => {
-  let showResultEls = document.querySelectorAll(`.js-show-result`);
-  let results = document.querySelectorAll(`.screen--result`);
-  if (results.length) {
-    for (let i = 0; i < showResultEls.length; i++) {
-      showResultEls[i].addEventListener(`click`, function () {
-        let target = showResultEls[i].getAttribute(`data-target`);
-        [].slice.call(results).forEach(function (el) {
-          el.classList.remove(`screen--show`);
-          el.classList.add(`screen--hidden`);
-        });
-        let targetEl = [].slice.call(results).filter(function (el) {
-          return el.getAttribute(`id`) === target;
-        });
-        targetEl[0].classList.remove(`screen--hidden`);
-        setTimeout(() => {
-          targetEl[0].classList.add(`screen--show`);
-        }, 100);
-      });
+  const showResultEls = document.querySelectorAll(`.js-show-result`);
+  const results = document.querySelectorAll(`.screen--result`);
+  let showTimerId = null;
+
+  if (!results.length) {
+    return;
+  }
+
+  const hideResults = () => {
+    if (showTimerId !== null) {
+      clearTimeout(showTimerId);
+      showTimerId = null;
     }
 
-    let playBtn = document.querySelector(`.js-play`);
-    if (playBtn) {
-      playBtn.addEventListener(`click`, function () {
-        [].slice.call(results).forEach(function (el) {
-          el.classList.remove(`screen--show`);
-          el.classList.add(`screen--hidden`);
-        });
-        document.getElementById(`messages`).innerHTML = ``;
-        document.getElementById(`message-field`).focus();
-      });
-    }
+    [].slice.call(results).forEach(function (el) {
+      el.classList.remove(`screen--show`);
+      el.classList.add(`screen--hidden`);
+    });
+    stopTripScene();
+  };
+
+  for (let i = 0; i < showResultEls.length; i++) {
+    showResultEls[i].addEventListener(`click`, function () {
+      const target = showResultEls[i].getAttribute(`data-target`);
+
+      hideResults();
+
+      const targetEl = [].slice.call(results).filter(function (el) {
+        return el.getAttribute(`id`) === target;
+      })[0];
+
+      if (!targetEl) {
+        return;
+      }
+
+      targetEl.classList.remove(`screen--hidden`);
+      showTimerId = setTimeout(function () {
+        showTimerId = null;
+        targetEl.classList.add(`screen--show`);
+
+        if (target === `result`) {
+          startTripScene();
+        }
+      }, 100);
+    });
+  }
+
+  const playBtn = document.querySelector(`.js-play`);
+
+  if (playBtn) {
+    playBtn.addEventListener(`click`, function () {
+      hideResults();
+      document.getElementById(`messages`).innerHTML = ``;
+      document.getElementById(`message-field`).focus();
+    });
   }
 };
