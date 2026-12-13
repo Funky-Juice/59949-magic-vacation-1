@@ -1,4 +1,5 @@
 import {startTripScene, stopTripScene} from './canvas/trip/index.js';
+import {startLoseScene, stopLoseScene} from './canvas/lose/index.js';
 
 export default () => {
   const showResultEls = document.querySelectorAll(`.js-show-result`);
@@ -20,6 +21,7 @@ export default () => {
       el.classList.add(`screen--hidden`);
     });
     stopTripScene();
+    stopLoseScene();
   };
 
   for (let i = 0; i < showResultEls.length; i++) {
@@ -43,6 +45,10 @@ export default () => {
 
         if (target === `result`) {
           startTripScene();
+        }
+
+        if (target === `result3`) {
+          startLoseScene();
         }
       }, 100);
     });
