@@ -12,3 +12,7 @@ build/
 node_modules/
 npm-debug.*
 Thumbs.db
+
+# Локальный кэш учебника модуля 5, не для публичного репозитория
+docs/course/module-5/raw/
+docs/course/module-5/raw-html/
