@@ -24,6 +24,8 @@ const SCENE_TEXTURES = [
   `img/module-5/scenes-textures/scene-4.png`,
 ];
 
+const SCENE_HUE = [0.0, 0.0, -11.0, 0.0, 0.0];
+
 let activeScenePlanes = null;
 
 const getCameraDistance = (aspect) => {
@@ -84,7 +86,7 @@ export default class ScenePlanes {
     const loader = new TextureLoader();
 
     SCENE_TEXTURES.forEach((path, index) => {
-      const plane = new Mesh(geometry, new ScenePlaneMaterial(loader.load(path)));
+      const plane = new Mesh(geometry, new ScenePlaneMaterial(loader.load(path), SCENE_HUE[index]));
 
       plane.visible = index === 0;
       this.scene.add(plane);
