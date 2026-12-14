@@ -11,6 +11,7 @@ import FullPageScroll from './modules/full-page-scroll';
 import resultsScreenSetSVGAttr from './modules/results-svg';
 import {initTripScene} from './modules/canvas/trip/index.js';
 import {initLoseScene} from './modules/canvas/lose/index.js';
+import ScenePlanes from './modules/three/scene-planes';
 
 // init modules
 mobileHeight();
@@ -24,6 +25,9 @@ screenChangeHandler();
 resultsScreenSetSVGAttr();
 initTripScene();
 initLoseScene();
+
+const scenePlanes = new ScenePlanes();
+scenePlanes.init();
 
 const fullPageScroll = new FullPageScroll();
 fullPageScroll.init();
