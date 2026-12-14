@@ -1,12 +1,12 @@
 import {
   Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
   TextureLoader,
   WebGLRenderer,
 } from 'three';
+import ScenePlaneMaterial from './scene-plane-material';
 
 const FOV = 45;
 const NEAR = 0.1;
@@ -84,9 +84,7 @@ export default class ScenePlanes {
     const loader = new TextureLoader();
 
     SCENE_TEXTURES.forEach((path, index) => {
-      const plane = new Mesh(geometry, new MeshBasicMaterial({
-        map: loader.load(path),
-      }));
+      const plane = new Mesh(geometry, new ScenePlaneMaterial(loader.load(path)));
 
       plane.visible = index === 0;
       this.scene.add(plane);
