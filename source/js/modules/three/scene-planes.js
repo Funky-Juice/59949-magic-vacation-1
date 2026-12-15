@@ -4,6 +4,7 @@ import {
   PlaneGeometry,
   Scene,
   TextureLoader,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import ScenePlaneMaterial from './scene-plane-material';
@@ -25,6 +26,27 @@ const SCENE_TEXTURES = [
 ];
 
 const SCENE_HUE = [0.0, 0.0, -11.0, 0.0, 0.0];
+
+const SCENE_2_INDEX = 2;
+
+// x, y — центр в UV, z — радиус в долях высоты плоскости. Только scene-2.
+const SCENE_2_BUBBLES = [
+  new Vector3(0.4, 0.51, 0.15),
+  new Vector3(0.56, 0.62, 0.09),
+  new Vector3(0.5, 1.02, 0.28),
+];
+
+const getSceneBubbles = (index) => {
+  if (index !== SCENE_2_INDEX) {
+    return [
+      new Vector3(0.0, 0.0, 0.0),
+      new Vector3(0.0, 0.0, 0.0),
+      new Vector3(0.0, 0.0, 0.0),
+    ];
+  }
+
+  return SCENE_2_BUBBLES;
+};
 
 let activeScenePlanes = null;
 
@@ -86,7 +108,10 @@ export default class ScenePlanes {
     const loader = new TextureLoader();
 
     SCENE_TEXTURES.forEach((path, index) => {
-      const plane = new Mesh(geometry, new ScenePlaneMaterial(loader.load(path), SCENE_HUE[index]));
+      const plane = new Mesh(
+          geometry,
+          new ScenePlaneMaterial(loader.load(path), SCENE_HUE[index], getSceneBubbles(index))
+      );
 
       plane.visible = index === 0;
       this.scene.add(plane);

@@ -22,9 +22,13 @@ void main() {
 
 const fragmentShader = `
 precision mediump float;
+precision mediump int;
 
 uniform sampler2D map;
 uniform float hue;
+uniform vec3 bubble1;
+uniform vec3 bubble2;
+uniform vec3 bubble3;
 
 varying vec2 vUv;
 
@@ -90,8 +94,36 @@ vec3 hsv2rgb(vec3 hsv) {
   return vec3(value, p, q);
 }
 
+vec2 applySphericalLens(vec2 uv, vec3 bubble) {
+  float radius = bubble.z;
+
+  if (radius <= 0.0) {
+    return uv;
+  }
+
+  vec2 point = vec2(uv.x * 2.0, uv.y);
+  vec2 center = vec2(bubble.x * 2.0, bubble.y);
+  float distanceToCenter = distance(point, center);
+  float capHeight = radius / 2.0;
+  float visibleRadius = radius * sqrt(1.0 - pow((radius - capHeight) / radius, 2.0));
+
+  if (distanceToCenter > visibleRadius) {
+    return uv;
+  }
+
+  vec2 shifted = center + (point - center) * (radius - capHeight) / sqrt(radius * radius - distanceToCenter * distanceToCenter);
+
+  return vec2(shifted.x / 2.0, shifted.y);
+}
+
 void main() {
-  vec4 texel = texture2D(map, vUv);
+  vec2 uv = applySphericalLens(vUv, bubble1);
+
+  uv = applySphericalLens(uv, bubble2);
+  uv = applySphericalLens(uv, bubble3);
+  uv = clamp(uv, 0.0, 1.0);
+
+  vec4 texel = texture2D(map, uv);
 
   if (hue == 0.0) {
     gl_FragColor = texel;
@@ -105,11 +137,14 @@ void main() {
 `;
 
 export default class ScenePlaneMaterial extends RawShaderMaterial {
-  constructor(map, hue) {
+  constructor(map, hue, bubbles) {
     super({
       uniforms: {
         map: {value: map},
         hue: {value: hue},
+        bubble1: {value: bubbles[0]},
+        bubble2: {value: bubbles[1]},
+        bubble3: {value: bubbles[2]},
       },
       vertexShader,
       fragmentShader,
