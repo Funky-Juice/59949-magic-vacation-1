@@ -29,6 +29,7 @@ uniform float hue;
 uniform vec3 bubble1;
 uniform vec3 bubble2;
 uniform vec3 bubble3;
+uniform float strokeWidth;
 
 varying vec2 vUv;
 
@@ -116,6 +117,37 @@ vec2 applySphericalLens(vec2 uv, vec3 bubble) {
   return vec2(shifted.x / 2.0, shifted.y);
 }
 
+float bubbleStroke(vec2 uv, vec3 bubble) {
+  float radius = bubble.z;
+
+  if (radius <= 0.0) {
+    return 0.0;
+  }
+
+  vec2 point = vec2(uv.x * 2.0, uv.y);
+  vec2 center = vec2(bubble.x * 2.0, bubble.y);
+  vec2 delta = point - center;
+  float distanceToCenter = length(delta);
+  float capHeight = radius / 2.0;
+  float visibleRadius = radius * sqrt(1.0 - pow((radius - capHeight) / radius, 2.0));
+  float ringInner = visibleRadius - strokeWidth;
+
+  if (distanceToCenter <= visibleRadius && distanceToCenter >= ringInner) {
+    return 1.0;
+  }
+
+  if (
+    delta.x < 0.0 &&
+    delta.y > 0.0 &&
+    distanceToCenter < ringInner &&
+    distanceToCenter >= visibleRadius - 2.0 * strokeWidth
+  ) {
+    return 1.0;
+  }
+
+  return 0.0;
+}
+
 void main() {
   vec2 uv = applySphericalLens(vUv, bubble1);
 
@@ -124,15 +156,20 @@ void main() {
   uv = clamp(uv, 0.0, 1.0);
 
   vec4 texel = texture2D(map, uv);
+  vec3 color = texel.rgb;
 
-  if (hue == 0.0) {
-    gl_FragColor = texel;
-  } else {
+  if (hue != 0.0) {
     vec3 hsv = rgb2hsv(texel.rgb);
 
     hsv.x = fract(hsv.x + hue / 360.0);
-    gl_FragColor = vec4(hsv2rgb(hsv).rgb, texel.a);
+    color = hsv2rgb(hsv);
   }
+
+  if (bubbleStroke(vUv, bubble1) + bubbleStroke(vUv, bubble2) + bubbleStroke(vUv, bubble3) > 0.5) {
+    color += vec3(0.15);
+  }
+
+  gl_FragColor = vec4(color, texel.a);
 }
 `;
 
@@ -145,6 +182,7 @@ export default class ScenePlaneMaterial extends RawShaderMaterial {
         bubble1: {value: bubbles[0]},
         bubble2: {value: bubbles[1]},
         bubble3: {value: bubbles[2]},
+        strokeWidth: {value: 0.0},
       },
       vertexShader,
       fragmentShader,

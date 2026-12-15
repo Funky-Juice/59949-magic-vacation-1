@@ -181,6 +181,14 @@ export default class ScenePlanes {
     this.camera.aspect = width / height;
     this.camera.position.z = getCameraDistance(this.camera.aspect);
     this.camera.updateProjectionMatrix();
+
+    const visibleHeight = 2 * Math.tan((FOV * Math.PI) / 360) * this.camera.position.z;
+    const planeHeightPx = height * (PLANE_HEIGHT / visibleHeight);
+    const strokeWidth = 2 / planeHeightPx;
+
+    this.planes.forEach((plane) => {
+      plane.material.uniforms.strokeWidth.value = strokeWidth;
+    });
   }
 
   onResize() {
