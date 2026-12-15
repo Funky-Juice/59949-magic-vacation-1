@@ -12,6 +12,7 @@ import resultsScreenSetSVGAttr from './modules/results-svg';
 import {initTripScene} from './modules/canvas/trip/index.js';
 import {initLoseScene} from './modules/canvas/lose/index.js';
 import ScenePlanes from './modules/three/scene-planes';
+import Scene3D from './modules/three/scene-3d';
 
 // init modules
 mobileHeight();
@@ -28,6 +29,9 @@ initLoseScene();
 
 const scenePlanes = new ScenePlanes();
 scenePlanes.init();
+
+const scene3d = new Scene3D();
+scene3d.init();
 
 const fullPageScroll = new FullPageScroll();
 fullPageScroll.init();
