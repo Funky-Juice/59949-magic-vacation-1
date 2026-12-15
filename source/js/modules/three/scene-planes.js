@@ -25,9 +25,12 @@ const SCENE_TEXTURES = [
   `img/module-5/scenes-textures/scene-4.png`,
 ];
 
-const SCENE_HUE = [0.0, 0.0, -11.0, 0.0, 0.0];
+const SCENE_HUE = [0.0, 0.0, 0.0, 0.0, 0.0];
 
 const SCENE_2_INDEX = 2;
+const HUE_PEAK = -11;
+const HUE_FLICKER_DURATION = 1.8;
+const HUE_FLICKER_AMPLITUDES = [0.7, 1];
 
 // x, y — центр в UV, z — радиус в долях высоты плоскости. Только scene-2.
 const SCENE_2_BUBBLES = [
@@ -73,6 +76,8 @@ export default class ScenePlanes {
     this.camera = null;
     this.planes = [];
     this.storySceneIndex = 1;
+    this.sceneIndex = 0;
+    this.hueFlickerStart = null;
     this.running = false;
     this.frameId = null;
 
@@ -129,6 +134,8 @@ export default class ScenePlanes {
       return;
     }
 
+    const previousIndex = this.sceneIndex;
+
     if (sceneIndex > 0) {
       this.storySceneIndex = sceneIndex;
     }
@@ -136,6 +143,45 @@ export default class ScenePlanes {
     this.planes.forEach((plane, index) => {
       plane.visible = index === sceneIndex;
     });
+
+    this.sceneIndex = sceneIndex;
+
+    if (sceneIndex === SCENE_2_INDEX && previousIndex !== SCENE_2_INDEX) {
+      this.hueFlickerStart = performance.now();
+    }
+
+    if (sceneIndex !== SCENE_2_INDEX && previousIndex === SCENE_2_INDEX) {
+      this.hueFlickerStart = null;
+      this.setPyramidHue(0);
+    }
+  }
+
+  setPyramidHue(degrees) {
+    const material = this.planes[SCENE_2_INDEX].material;
+
+    material.uniforms.hue.value = degrees;
+    material.uniformsNeedUpdate = true;
+  }
+
+  updateHueFlicker() {
+    if (this.hueFlickerStart === null) {
+      return;
+    }
+
+    const elapsed = (performance.now() - this.hueFlickerStart) / 1000;
+
+    if (elapsed >= HUE_FLICKER_DURATION) {
+      this.hueFlickerStart = null;
+      this.setPyramidHue(0);
+      return;
+    }
+
+    const flashSpan = HUE_FLICKER_DURATION / HUE_FLICKER_AMPLITUDES.length;
+    const flashIndex = Math.floor(elapsed / flashSpan);
+    const local = (elapsed - flashIndex * flashSpan) / flashSpan;
+    const strength = HUE_FLICKER_AMPLITUDES[flashIndex] * Math.sin(local * Math.PI);
+
+    this.setPyramidHue(HUE_PEAK * strength);
   }
 
   start() {
@@ -156,6 +202,12 @@ export default class ScenePlanes {
       this.frameId = null;
     }
 
+    if (this.sceneIndex === SCENE_2_INDEX) {
+      this.hueFlickerStart = null;
+      this.setPyramidHue(0);
+      this.sceneIndex = -1;
+    }
+
     this.container.classList.add(HIDDEN_CLASS);
   }
 
@@ -164,6 +216,7 @@ export default class ScenePlanes {
       return;
     }
 
+    this.updateHueFlicker();
     this.renderer.render(this.scene, this.camera);
     this.frameId = window.requestAnimationFrame(this.tick);
   }
