@@ -120,7 +120,6 @@ export default class ScenePlanes {
     this.renderer.setClearColor(CLEAR_COLOR);
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.container.appendChild(this.renderer.domElement);
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
@@ -228,6 +227,11 @@ export default class ScenePlanes {
     }
 
     this.running = true;
+
+    if (!this.renderer.domElement.isConnected) {
+      this.container.appendChild(this.renderer.domElement);
+    }
+
     this.container.classList.remove(HIDDEN_CLASS);
     this.frameId = window.requestAnimationFrame(this.tick);
   }
@@ -247,6 +251,10 @@ export default class ScenePlanes {
     }
 
     this.bubbleClock = null;
+
+    if (this.renderer.domElement.isConnected) {
+      this.renderer.domElement.remove();
+    }
 
     this.container.classList.add(HIDDEN_CLASS);
   }
@@ -294,13 +302,11 @@ export default class ScenePlanes {
 
     if (screenName === `top`) {
       this.showScene(0);
-      this.start();
       return;
     }
 
     if (screenName === `story`) {
       this.showScene(this.storySceneIndex);
-      this.start();
       return;
     }
 
