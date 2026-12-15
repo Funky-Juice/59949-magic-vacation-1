@@ -32,11 +32,25 @@ const HUE_PEAK = -11;
 const HUE_FLICKER_DURATION = 1.8;
 const HUE_FLICKER_AMPLITUDES = [0.7, 1];
 
-// x, y — центр в UV, z — радиус в долях высоты плоскости. Только scene-2.
+// Полный подъём 3 с. Амплитуда — доля ширины картинки, к верху затухает.
+const BUBBLE_SPEED = 1 / 3;
+const BUBBLE_AMPLITUDE = 0.1;
+const BUBBLE_BETA = 2.2;
+const BUBBLE_PERIOD = 1 / 3;
+const BUBBLE_MOTION = {
+  speed: BUBBLE_SPEED,
+  amplitude: BUBBLE_AMPLITUDE,
+  beta: BUBBLE_BETA,
+  period: BUBBLE_PERIOD,
+};
+
+const BUBBLE_SIZE = 1 / 1.7;
+
+// x — дорожка, y — задержка старта в долях подъёма, z — радиус. Только scene-2.
 const SCENE_2_BUBBLES = [
-  new Vector3(0.4, 0.51, 0.15),
-  new Vector3(0.56, 0.62, 0.09),
-  new Vector3(0.5, 1.02, 0.28),
+  new Vector3(0.3, 0.0, 0.17 * BUBBLE_SIZE),
+  new Vector3(0.52, 0.35, 0.1 * BUBBLE_SIZE),
+  new Vector3(0.72, 0.7, 0.23 * BUBBLE_SIZE),
 ];
 
 const getSceneBubbles = (index) => {
@@ -78,6 +92,8 @@ export default class ScenePlanes {
     this.storySceneIndex = 1;
     this.sceneIndex = 0;
     this.hueFlickerStart = null;
+    this.bubbleTime = 0;
+    this.bubbleClock = null;
     this.running = false;
     this.frameId = null;
 
@@ -115,7 +131,7 @@ export default class ScenePlanes {
     SCENE_TEXTURES.forEach((path, index) => {
       const plane = new Mesh(
           geometry,
-          new ScenePlaneMaterial(loader.load(path), SCENE_HUE[index], getSceneBubbles(index))
+          new ScenePlaneMaterial(loader.load(path), SCENE_HUE[index], getSceneBubbles(index), BUBBLE_MOTION)
       );
 
       plane.visible = index === 0;
@@ -148,12 +164,34 @@ export default class ScenePlanes {
 
     if (sceneIndex === SCENE_2_INDEX && previousIndex !== SCENE_2_INDEX) {
       this.hueFlickerStart = performance.now();
+      this.bubbleTime = 0;
+      this.bubbleClock = null;
+      this.planes[SCENE_2_INDEX].material.uniforms.time.value = 0;
     }
 
     if (sceneIndex !== SCENE_2_INDEX && previousIndex === SCENE_2_INDEX) {
       this.hueFlickerStart = null;
+      this.bubbleClock = null;
       this.setPyramidHue(0);
     }
+  }
+
+  updateBubbleTime(now) {
+    if (this.sceneIndex !== SCENE_2_INDEX) {
+      this.bubbleClock = null;
+      return;
+    }
+
+    if (this.bubbleClock !== null) {
+      this.bubbleTime += (now - this.bubbleClock) / 1000;
+    }
+
+    this.bubbleClock = now;
+
+    const material = this.planes[SCENE_2_INDEX].material;
+
+    material.uniforms.time.value = this.bubbleTime;
+    material.uniformsNeedUpdate = true;
   }
 
   setPyramidHue(degrees) {
@@ -208,6 +246,8 @@ export default class ScenePlanes {
       this.sceneIndex = -1;
     }
 
+    this.bubbleClock = null;
+
     this.container.classList.add(HIDDEN_CLASS);
   }
 
@@ -216,6 +256,7 @@ export default class ScenePlanes {
       return;
     }
 
+    this.updateBubbleTime(performance.now());
     this.updateHueFlicker();
     this.renderer.render(this.scene, this.camera);
     this.frameId = window.requestAnimationFrame(this.tick);

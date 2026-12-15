@@ -30,8 +30,17 @@ uniform vec3 bubble1;
 uniform vec3 bubble2;
 uniform vec3 bubble3;
 uniform float strokeWidth;
+uniform float time;
+uniform float speed;
+uniform float amplitude;
+uniform float beta;
+uniform float period;
 
 varying vec2 vUv;
+
+const float PI = 3.14159265359;
+const float BUBBLE_PLAYS = 2.0;
+const float BUBBLE_VISIBLE_FACTOR = 0.8660254;
 
 vec3 rgb2hsv(vec3 color) {
   float maxComponent = max(color.r, max(color.g, color.b));
@@ -117,6 +126,26 @@ vec2 applySphericalLens(vec2 uv, vec3 bubble) {
   return vec2(shifted.x / 2.0, shifted.y);
 }
 
+vec3 movingBubble(vec3 bubble) {
+  if (bubble.z <= 0.0) {
+    return bubble;
+  }
+
+  float delay = bubble.y;
+  float played = time * speed - delay;
+
+  if (played < 0.0 || played >= BUBBLE_PLAYS) {
+    return vec3(bubble.x, -1.0, 0.0);
+  }
+
+  float progress = fract(played);
+  float reach = bubble.z * BUBBLE_VISIBLE_FACTOR + strokeWidth;
+  float y = mix(-reach, 1.0 + reach, progress);
+  float x = bubble.x + amplitude * exp(-beta * progress) * sin((2.0 * PI * progress) / period + delay);
+
+  return vec3(x, y, bubble.z);
+}
+
 float bubbleStroke(vec2 uv, vec3 bubble) {
   float radius = bubble.z;
 
@@ -149,10 +178,13 @@ float bubbleStroke(vec2 uv, vec3 bubble) {
 }
 
 void main() {
-  vec2 uv = applySphericalLens(vUv, bubble1);
+  vec3 center1 = movingBubble(bubble1);
+  vec3 center2 = movingBubble(bubble2);
+  vec3 center3 = movingBubble(bubble3);
+  vec2 uv = applySphericalLens(vUv, center1);
 
-  uv = applySphericalLens(uv, bubble2);
-  uv = applySphericalLens(uv, bubble3);
+  uv = applySphericalLens(uv, center2);
+  uv = applySphericalLens(uv, center3);
   uv = clamp(uv, 0.0, 1.0);
 
   vec4 texel = texture2D(map, uv);
@@ -165,7 +197,7 @@ void main() {
     color = hsv2rgb(hsv);
   }
 
-  if (bubbleStroke(vUv, bubble1) + bubbleStroke(vUv, bubble2) + bubbleStroke(vUv, bubble3) > 0.5) {
+  if (bubbleStroke(vUv, center1) + bubbleStroke(vUv, center2) + bubbleStroke(vUv, center3) > 0.5) {
     color += vec3(0.15);
   }
 
@@ -174,7 +206,7 @@ void main() {
 `;
 
 export default class ScenePlaneMaterial extends RawShaderMaterial {
-  constructor(map, hue, bubbles) {
+  constructor(map, hue, bubbles, motion) {
     super({
       uniforms: {
         map: {value: map},
@@ -183,6 +215,11 @@ export default class ScenePlaneMaterial extends RawShaderMaterial {
         bubble2: {value: bubbles[1]},
         bubble3: {value: bubbles[2]},
         strokeWidth: {value: 0.0},
+        time: {value: 0.0},
+        speed: {value: motion.speed},
+        amplitude: {value: motion.amplitude},
+        beta: {value: motion.beta},
+        period: {value: motion.period},
       },
       vertexShader,
       fragmentShader,
