@@ -1,25 +1,28 @@
 import {
   DirectionalLight,
   Group,
-  Mesh,
-  MeshLambertMaterial,
   Object3D,
   PerspectiveCamera,
   PointLight,
   Scene,
-  SphereGeometry,
   WebGLRenderer,
 } from 'three';
+import Lantern from './objects/lantern';
+import Pyramid from './objects/pyramid';
+import Snowman from './objects/snowman';
 
 const FOV = 35;
 const NEAR = 0.1;
-const FAR = 1000;
-const CAMERA_Z = 750;
+const FAR = 3000;
+const CAMERA_Y = 220;
+const CAMERA_Z = 1100;
+const LIGHT_DISTANCE = 750;
 const CLEAR_COLOR = 0x5f458c;
-const SPHERE_RADIUS = 100;
 const LIGHT_PITCH = (15 * Math.PI) / 180;
 const HIDDEN_CLASS = `animation-screen--hidden`;
 const SCENE_SCREENS = [`top`, `story`];
+const SNOWMAN_X = -450;
+const LANTERN_X = 450;
 
 export default class Scene3D {
   constructor() {
@@ -50,14 +53,10 @@ export default class Scene3D {
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
-    this.camera.position.z = CAMERA_Z;
+    this.camera.position.set(0, CAMERA_Y, CAMERA_Z);
+    this.camera.lookAt(0, CAMERA_Y, 0);
 
-    const sphere = new Mesh(
-        new SphereGeometry(SPHERE_RADIUS, 32, 32),
-        new MeshLambertMaterial({color: 0xffffff})
-    );
-
-    this.scene.add(sphere);
+    this.scene.add(...this.createObjects());
     this.camera.add(this.createLightGroup());
     this.scene.add(this.camera);
     this.updateSize();
@@ -66,13 +65,24 @@ export default class Scene3D {
     document.body.addEventListener(`screenChanged`, this.onScreenChanged);
   }
 
+  createObjects() {
+    const snowman = new Snowman();
+    const pyramid = new Pyramid();
+    const lantern = new Lantern();
+
+    snowman.position.set(SNOWMAN_X, 0, 0);
+    lantern.position.set(LANTERN_X, 0, 0);
+
+    return [snowman, pyramid, lantern];
+  }
+
   createLightGroup() {
     const lights = new Group();
     const keyLight = new DirectionalLight(0xffffff, 0.84);
     const keyTarget = new Object3D();
 
     keyLight.position.set(0, 0, 0);
-    keyTarget.position.set(0, -Math.tan(LIGHT_PITCH) * CAMERA_Z, -CAMERA_Z);
+    keyTarget.position.set(0, -Math.tan(LIGHT_PITCH) * LIGHT_DISTANCE, -LIGHT_DISTANCE);
     keyLight.target = keyTarget;
 
     const sideLight = new PointLight(0xf6f2ff, 0.6, 975, 2);
