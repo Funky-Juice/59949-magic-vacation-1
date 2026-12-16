@@ -2,12 +2,10 @@ import {
   ConeGeometry,
   Group,
   Mesh,
-  MeshLambertMaterial,
   SphereGeometry,
 } from 'three';
+import {createMaterial} from '../materials';
 
-const SNOW = 0xffffff;
-const CARROT = 0xe65000;
 const ROUND_SEGMENTS = 32;
 
 const BODY_RADIUS = 75;
@@ -21,8 +19,8 @@ export default class Snowman extends Group {
   constructor() {
     super();
 
-    const snow = new MeshLambertMaterial({color: SNOW});
-    const carrot = new MeshLambertMaterial({color: CARROT});
+    const snow = createMaterial(`strong`, `SnowColor`);
+    const carrot = createMaterial(`soft`, `Orange`);
 
     const body = new Group();
     const bodyMesh = new Mesh(

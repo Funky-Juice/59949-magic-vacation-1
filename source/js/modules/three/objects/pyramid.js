@@ -1,8 +1,8 @@
-import {ConeGeometry, Group, Mesh, MeshLambertMaterial} from 'three';
+import {ConeGeometry, Group, Mesh} from 'three';
+import {createMaterial} from '../materials';
 
 const BASE_SIDE = 250;
 const HEIGHT = 280;
-const COLOR = 0x3371eb;
 const FACE_TO_CAMERA = -Math.PI / 4;
 
 const withFlatFaces = (geometry) => {
@@ -21,7 +21,7 @@ export default class Pyramid extends Group {
     const radius = Math.hypot(BASE_SIDE, BASE_SIDE) / 2;
     const mesh = new Mesh(
         withFlatFaces(new ConeGeometry(radius, HEIGHT, 4)),
-        new MeshLambertMaterial({color: COLOR})
+        createMaterial(`soft`, `Blue`)
     );
 
     mesh.position.y = HEIGHT / 2;

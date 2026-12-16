@@ -3,12 +3,10 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
-  MeshLambertMaterial,
   SphereGeometry,
 } from 'three';
+import {createMaterial} from '../materials';
 
-const BLUE = 0x3371eb;
-const GLASS = 0x96b0f3;
 const ROUND_SEGMENTS = 32;
 const FACE_TO_CAMERA = -Math.PI / 4;
 
@@ -40,8 +38,8 @@ export default class Lantern extends Group {
   constructor() {
     super();
 
-    const blue = new MeshLambertMaterial({color: BLUE});
-    const glass = new MeshLambertMaterial({color: GLASS});
+    const blue = createMaterial(`soft`, `Blue`);
+    const glass = createMaterial(`soft`, `LightBlue`);
 
     const base = new Group();
     const baseCylinder = new Mesh(
