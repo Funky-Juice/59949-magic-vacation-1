@@ -1,16 +1,13 @@
 import {
-  DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
-  MeshLambertMaterial,
   Vector2,
 } from 'three';
+import {CarpetMaterial, RoadMaterial} from '../materials/striped-surface';
 
 const RADIAL_SEGMENTS = 32;
 const DEGREE = Math.PI / 180;
-const LIGHT_PURPLE = 0xc299e1;
-const GREY = 0x767d8f;
 
 const sectionPoints = (innerRadius, width, thickness) => {
   const outerRadius = innerRadius + width;
@@ -24,8 +21,19 @@ const sectionPoints = (innerRadius, width, thickness) => {
   ];
 };
 
+const writeRadialUv = (geometry, innerRadius, width) => {
+  const position = geometry.attributes.position;
+  const uv = geometry.attributes.uv;
+
+  for (let index = 0; index < position.count; index += 1) {
+    const radius = Math.hypot(position.getX(index), position.getZ(index));
+
+    uv.setY(index, (radius - innerRadius) / width);
+  }
+};
+
 export default class LatheSector extends Group {
-  constructor(innerRadius, width, thickness, phiStart, phiLength, color) {
+  constructor(innerRadius, width, thickness, phiStart, phiLength, material, radialUv = false) {
     super();
 
     const geometry = new LatheGeometry(
@@ -34,23 +42,23 @@ export default class LatheSector extends Group {
         phiStart,
         phiLength
     );
-    const mesh = new Mesh(geometry, new MeshLambertMaterial({
-      color,
-      side: DoubleSide,
-    }));
 
-    this.add(mesh);
+    if (radialUv) {
+      writeRadialUv(geometry, innerRadius, width);
+    }
+
+    this.add(new Mesh(geometry, material));
   }
 }
 
-export const createCarpet = () => {
+export const createCarpet = (colors) => {
   const carpet = new LatheSector(
       763,
       180,
       3,
       16 * DEGREE,
       (74 - 16) * DEGREE,
-      LIGHT_PURPLE
+      new CarpetMaterial(colors)
   );
 
   carpet.name = `carpet`;
@@ -65,7 +73,8 @@ export const createRoad = () => {
       3,
       0,
       90 * DEGREE,
-      GREY
+      new RoadMaterial(),
+      true
   );
 
   road.name = `road`;

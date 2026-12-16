@@ -115,12 +115,17 @@ export default class Scene3D {
     const saturn = new Saturn();
     const saturnDark = new Saturn(DARK_SATURN_PALETTE);
 
+    const carpet = createCarpet({
+      light: `LightPurple`,
+      dark: `AdditionalPurple`,
+    });
+
     snowman.position.set(SNOWMAN_X, 0, 0);
     lantern.position.set(LANTERN_X, 0, 0);
     saturn.position.set(0, SATURN_Y, SATURN_Z);
     saturnDark.position.set(DARK_SATURN_X, SATURN_Y, SATURN_Z);
 
-    return [snowman, pyramid, lantern, createCarpet(), createRoad(), saturn, saturnDark];
+    return [snowman, pyramid, lantern, carpet, createRoad(), saturn, saturnDark];
   }
 
   createLightGroup() {
