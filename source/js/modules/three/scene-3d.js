@@ -29,6 +29,14 @@ const HIDDEN_CLASS = `animation-screen--hidden`;
 const SCENE_SCREENS = [`top`, `story`];
 const SNOWMAN_X = -450;
 const LANTERN_X = 450;
+const SATURN_Y = 420;
+const SATURN_Z = -200;
+const DARK_SATURN_X = 280;
+const DARK_SATURN_PALETTE = {
+  planet: `ShadowedDominantRed`,
+  ring: `ShadowedBrightPurple`,
+  rope: `MetalGrey`,
+};
 const EXTRUDE_TURN = 0.7;
 const EXTRUDE_ROW = [
   {preset: `flamingo`, x: -420, y: 0, z: 100, rotationY: EXTRUDE_TURN},
@@ -105,12 +113,14 @@ export default class Scene3D {
     const pyramid = new Pyramid();
     const lantern = new Lantern();
     const saturn = new Saturn();
+    const saturnDark = new Saturn(DARK_SATURN_PALETTE);
 
     snowman.position.set(SNOWMAN_X, 0, 0);
     lantern.position.set(LANTERN_X, 0, 0);
-    saturn.position.set(0, 420, -200);
+    saturn.position.set(0, SATURN_Y, SATURN_Z);
+    saturnDark.position.set(DARK_SATURN_X, SATURN_Y, SATURN_Z);
 
-    return [snowman, pyramid, lantern, createCarpet(), createRoad(), saturn];
+    return [snowman, pyramid, lantern, createCarpet(), createRoad(), saturn, saturnDark];
   }
 
   createLightGroup() {
