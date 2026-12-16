@@ -11,14 +11,17 @@ import {loadShapes} from './extrude/load-shapes';
 import {EXTRUDE_PRESETS} from './extrude/presets';
 import Extrude from './objects/extrude';
 import Lantern from './objects/lantern';
+import {createCarpet, createRoad} from './objects/lathe-sector';
 import Pyramid from './objects/pyramid';
+import Saturn from './objects/saturn';
 import Snowman from './objects/snowman';
 
 const FOV = 35;
 const NEAR = 0.1;
-const FAR = 3000;
-const CAMERA_Y = 220;
-const CAMERA_Z = 1100;
+const FAR = 5000;
+const CAMERA_Y = 1100;
+const CAMERA_Z = 3600;
+const LOOK_Y = 500;
 const LIGHT_DISTANCE = 750;
 const CLEAR_COLOR = 0x5f458c;
 const LIGHT_PITCH = (15 * Math.PI) / 180;
@@ -68,7 +71,7 @@ export default class Scene3D {
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
     this.camera.position.set(0, CAMERA_Y, CAMERA_Z);
-    this.camera.lookAt(0, CAMERA_Y, 0);
+    this.camera.lookAt(0, LOOK_Y, 0);
 
     this.scene.add(...this.createObjects());
     this.camera.add(this.createLightGroup());
@@ -101,11 +104,13 @@ export default class Scene3D {
     const snowman = new Snowman();
     const pyramid = new Pyramid();
     const lantern = new Lantern();
+    const saturn = new Saturn();
 
     snowman.position.set(SNOWMAN_X, 0, 0);
     lantern.position.set(LANTERN_X, 0, 0);
+    saturn.position.set(0, 420, -200);
 
-    return [snowman, pyramid, lantern];
+    return [snowman, pyramid, lantern, createCarpet(), createRoad(), saturn];
   }
 
   createLightGroup() {
