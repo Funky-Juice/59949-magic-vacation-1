@@ -5,6 +5,7 @@ import {
   Mesh,
   MeshLambertMaterial,
 } from 'three';
+import {createMaterial} from '../materials';
 
 const BEVEL_SEGMENTS = 4;
 const CURVE_SEGMENTS = 12;
@@ -34,6 +35,19 @@ const measureItems = (items) => {
   };
 };
 
+const materialFromSvg = (materials, color) => {
+  const key = color.getHexString();
+
+  if (!materials.has(key)) {
+    materials.set(key, new MeshLambertMaterial({
+      color,
+      side: DoubleSide,
+    }));
+  }
+
+  return materials.get(key);
+};
+
 export default class Extrude extends Group {
   constructor(name, settings, shapesByName) {
     super();
@@ -44,6 +58,9 @@ export default class Extrude extends Group {
     const offsetX = -((bounds.minX + bounds.maxX) / 2) * scale;
     const offsetY = bounds.maxY * scale;
     const materials = new Map();
+    const painted = settings.reflection
+      ? createMaterial(settings.reflection, settings.color, {side: DoubleSide})
+      : null;
 
     this.name = name;
 
@@ -61,16 +78,7 @@ export default class Extrude extends Group {
       geometry.translate(offsetX, offsetY, -settings.depth / 2);
       geometry.computeVertexNormals();
 
-      const key = color.getHexString();
-
-      if (!materials.has(key)) {
-        materials.set(key, new MeshLambertMaterial({
-          color,
-          side: DoubleSide,
-        }));
-      }
-
-      this.add(new Mesh(geometry, materials.get(key)));
+      this.add(new Mesh(geometry, painted || materialFromSvg(materials, color)));
     });
   }
 }
