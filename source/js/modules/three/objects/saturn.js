@@ -43,7 +43,7 @@ const ringPoints = () => {
 };
 
 export default class Saturn extends Group {
-  constructor(palette = LIGHT_PALETTE) {
+  constructor(palette = LIGHT_PALETTE, {withRope = true} = {}) {
     super();
 
     this.name = `saturn`;
@@ -53,8 +53,6 @@ export default class Saturn extends Group {
     });
     const planet = new Group();
     const ring = new Group();
-    const bead = new Group();
-    const rope = new Group();
 
     planet.name = `saturnPlanet`;
     planet.add(new Mesh(
@@ -68,6 +66,16 @@ export default class Saturn extends Group {
         new LatheGeometry(ringPoints(), ROUND_SEGMENTS),
         purple
     ));
+
+    this.add(planet, ring);
+
+    // Люстра комнат держит канат и бусину. На скважине остаётся сфера и диск.
+    if (!withRope) {
+      return;
+    }
+
+    const bead = new Group();
+    const rope = new Group();
 
     bead.name = `saturnBead`;
     bead.position.y = BEAD_Y;
@@ -83,6 +91,6 @@ export default class Saturn extends Group {
         createMaterial(`soft`, palette.rope)
     ));
 
-    this.add(planet, ring, bead, rope);
+    this.add(bead, rope);
   }
 }
