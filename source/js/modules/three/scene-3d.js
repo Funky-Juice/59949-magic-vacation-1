@@ -7,6 +7,9 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
+import {loadShapes} from './extrude/load-shapes';
+import {EXTRUDE_PRESETS} from './extrude/presets';
+import Extrude from './objects/extrude';
 import Lantern from './objects/lantern';
 import Pyramid from './objects/pyramid';
 import Snowman from './objects/snowman';
@@ -23,6 +26,17 @@ const HIDDEN_CLASS = `animation-screen--hidden`;
 const SCENE_SCREENS = [`top`, `story`];
 const SNOWMAN_X = -450;
 const LANTERN_X = 450;
+const EXTRUDE_TURN = 0.7;
+const EXTRUDE_ROW = [
+  {preset: `flamingo`, x: -420, y: 0, z: 100, rotationY: EXTRUDE_TURN},
+  {preset: `snowflake`, x: -300, y: 0, z: 110, rotationY: EXTRUDE_TURN},
+  {preset: `question`, x: -160, y: 0, z: 140, rotationY: EXTRUDE_TURN},
+  {preset: `leafKeyhole`, x: 30, y: 0, z: 150, rotationY: EXTRUDE_TURN},
+  {preset: `flower`, x: 280, y: 0, z: -40, rotationY: 0.55},
+  {preset: `leafTall`, x: -140, y: 0, z: 30, rotationY: 0.55},
+  {preset: `leafShort`, x: 170, y: 0, z: 120, rotationY: -0.6},
+  {preset: `keyhole`, x: -340, y: 250, z: 0, rotationY: 0.5},
+];
 
 export default class Scene3D {
   constructor() {
@@ -63,6 +77,24 @@ export default class Scene3D {
 
     window.addEventListener(`resize`, this.onResize);
     document.body.addEventListener(`screenChanged`, this.onScreenChanged);
+    this.loadExtrudes();
+  }
+
+  loadExtrudes() {
+    loadShapes().then((shapesByName) => {
+      if (!this.scene) {
+        return;
+      }
+
+      EXTRUDE_ROW.forEach((item) => {
+        const preset = EXTRUDE_PRESETS[item.preset];
+        const extrude = new Extrude(preset.name, preset, shapesByName);
+
+        extrude.position.set(item.x, item.y, item.z);
+        extrude.rotation.y = item.rotationY;
+        this.scene.add(extrude);
+      });
+    });
   }
 
   createObjects() {
