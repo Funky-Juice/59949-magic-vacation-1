@@ -10,10 +10,11 @@ const sizeFromTable = (relativeHeight, relativeThickness, relativeCap, realHeigh
 
 const KEYHOLE_VIEW_HEIGHT = 300;
 
-const painted = (reflection, color, size) => ({
+const painted = (reflection, color, size, coverColor) => ({
   ...size,
   reflection,
   color,
+  coverColor,
 });
 
 export const EXTRUDE_PRESETS = {
@@ -24,5 +25,8 @@ export const EXTRUDE_PRESETS = {
   flower: {name: `flower`, ...sizeFromTable(413, 4, 2)},
   leafTall: {name: `leaf`, ...painted(`basic`, `Green`, sizeFromTable(335, 3, 3))},
   leafShort: {name: `leaf`, ...painted(`basic`, `Green`, sizeFromTable(108, 3, 3))},
-  keyhole: {name: `keyhole`, ...painted(`soft`, `DarkPurple`, sizeFromTable(2000, 20, 2, KEYHOLE_VIEW_HEIGHT))},
+  keyhole: {
+    name: `keyhole`,
+    ...painted(`soft`, `DarkPurple`, sizeFromTable(2000, 20, 2, KEYHOLE_VIEW_HEIGHT), `Purple`),
+  },
 };

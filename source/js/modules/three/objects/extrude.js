@@ -4,12 +4,15 @@ import {
   Group,
   Mesh,
   MeshLambertMaterial,
+  PlaneGeometry,
 } from 'three';
 import {createMaterial} from '../materials';
 
 const BEVEL_SEGMENTS = 4;
 const CURVE_SEGMENTS = 12;
 const POINT_DIVISIONS = 48;
+// Дальше задней грани: на текущей камере ближе плоскость сливается с пластиной.
+const COVER_GAP = 24;
 
 const measureItems = (items) => {
   let minX = Infinity;
@@ -48,6 +51,23 @@ const materialFromSvg = (materials, color) => {
   return materials.get(key);
 };
 
+const createCover = (settings, bounds, scale) => {
+  const width = (bounds.maxX - bounds.minX) * scale;
+  const cover = new Mesh(
+      new PlaneGeometry(width, settings.height),
+      createMaterial(`basic`, settings.coverColor, {side: DoubleSide})
+  );
+
+  cover.name = `cover`;
+  cover.position.set(
+      0,
+      settings.height / 2,
+      -(settings.depth / 2 + settings.bevelThickness + COVER_GAP)
+  );
+
+  return cover;
+};
+
 export default class Extrude extends Group {
   constructor(name, settings, shapesByName) {
     super();
@@ -80,5 +100,9 @@ export default class Extrude extends Group {
 
       this.add(new Mesh(geometry, painted || materialFromSvg(materials, color)));
     });
+
+    if (settings.coverColor) {
+      this.add(createCover(settings, bounds, scale));
+    }
   }
 }
