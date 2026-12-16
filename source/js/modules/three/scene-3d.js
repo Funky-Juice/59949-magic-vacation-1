@@ -1,14 +1,18 @@
 import {
+  Box3,
   DirectionalLight,
   Group,
   Object3D,
   PerspectiveCamera,
   PointLight,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import {loadShapes} from './extrude/load-shapes';
 import {EXTRUDE_PRESETS} from './extrude/presets';
+import {loadModel} from './load-model';
+import {createMaterial} from './materials';
 import Extrude from './objects/extrude';
 import Lantern from './objects/lantern';
 import {createCarpet, createRoad} from './objects/lathe-sector';
@@ -37,7 +41,54 @@ const DARK_SATURN_PALETTE = {
   ring: `ShadowedBrightPurple`,
   rope: `MetalGrey`,
 };
+const MODEL_FIT = 250;
+const MODEL_Z = 280;
+const MODEL_ROOT = `3d/module-6/scene-0-objects`;
+const toRadians = (degrees) => (degrees * Math.PI) / 180;
+const KEYHOLE_MODELS = [
+  {
+    name: `airplane`,
+    type: `obj`,
+    file: `airplane.obj`,
+    x: 80,
+    rotation: [toRadians(90), toRadians(140), toRadians(-30)],
+  },
+  {
+    name: `watermelon`,
+    type: `gltf`,
+    file: `watermelon.gltf`,
+    x: 420,
+    rotation: [0.5, -0.6, 0],
+  },
+  {
+    name: `suitcase`,
+    type: `gltf`,
+    file: `suitcase.gltf`,
+    x: 760,
+    rotation: [0, Math.PI / 5, 0],
+  },
+];
 const EXTRUDE_TURN = 0.7;
+const fitModel = (object, x, rotation) => {
+  const box = new Box3();
+  const size = new Vector3();
+  const center = new Vector3();
+
+  object.rotation.set(rotation[0], rotation[1], rotation[2]);
+  object.position.set(0, 0, 0);
+  object.scale.set(1, 1, 1);
+  object.updateMatrixWorld(true);
+
+  box.setFromObject(object);
+  box.getSize(size);
+  object.scale.setScalar(MODEL_FIT / Math.max(size.x, size.y, size.z));
+  object.updateMatrixWorld(true);
+
+  box.setFromObject(object);
+  box.getCenter(center);
+  object.position.set(x - center.x, LOOK_Y - center.y, MODEL_Z - center.z);
+};
+
 const EXTRUDE_ROW = [
   {preset: `flamingo`, x: -420, y: 0, z: 100, rotationY: EXTRUDE_TURN},
   {preset: `snowflake`, x: -300, y: 0, z: 110, rotationY: EXTRUDE_TURN},
@@ -89,6 +140,23 @@ export default class Scene3D {
     window.addEventListener(`resize`, this.onResize);
     document.body.addEventListener(`screenChanged`, this.onScreenChanged);
     this.loadExtrudes();
+    this.loadModels();
+  }
+
+  loadModels() {
+    KEYHOLE_MODELS.forEach((item) => {
+      const material = item.name === `airplane` ? createMaterial(`basic`, `White`) : null;
+
+      loadModel(item.type, `${MODEL_ROOT}/${item.file}`, material).then((object) => {
+        if (!this.scene) {
+          return;
+        }
+
+        object.name = item.name;
+        fitModel(object, item.x, item.rotation);
+        this.scene.add(object);
+      });
+    });
   }
 
   loadExtrudes() {
