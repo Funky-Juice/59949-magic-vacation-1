@@ -4,16 +4,19 @@ import {
   Group,
   LatheGeometry,
   Mesh,
-  MeshLambertMaterial,
   SphereGeometry,
   Vector2,
 } from 'three';
+import {createMaterial} from '../materials';
 
 const DEGREE = Math.PI / 180;
 const ROUND_SEGMENTS = 32;
-const RED = 0xff2042;
-const PURPLE = 0x764ce1;
-const GREY = 0x7e8da4;
+
+const LIGHT_PALETTE = {
+  planet: `DominantRed`,
+  ring: `BrightPurple`,
+  rope: `MetalGrey`,
+};
 
 const PLANET_RADIUS = 60;
 const BEAD_RADIUS = 10;
@@ -40,13 +43,12 @@ const ringPoints = () => {
 };
 
 export default class Saturn extends Group {
-  constructor() {
+  constructor(palette = LIGHT_PALETTE) {
     super();
 
     this.name = `saturn`;
 
-    const purple = new MeshLambertMaterial({
-      color: PURPLE,
+    const purple = createMaterial(`soft`, palette.ring, {
       side: DoubleSide,
     });
     const planet = new Group();
@@ -57,7 +59,7 @@ export default class Saturn extends Group {
     planet.name = `saturnPlanet`;
     planet.add(new Mesh(
         new SphereGeometry(PLANET_RADIUS, ROUND_SEGMENTS, ROUND_SEGMENTS),
-        new MeshLambertMaterial({color: RED})
+        createMaterial(`soft`, palette.planet)
     ));
 
     ring.name = `saturnRing`;
@@ -78,7 +80,7 @@ export default class Saturn extends Group {
     rope.position.y = ROPE_Y;
     rope.add(new Mesh(
         new CylinderGeometry(ROPE_RADIUS, ROPE_RADIUS, ROPE_HEIGHT, ROUND_SEGMENTS),
-        new MeshLambertMaterial({color: GREY})
+        createMaterial(`soft`, palette.rope)
     ));
 
     this.add(planet, ring, bead, rope);
