@@ -64,6 +64,7 @@ export default class Scene3D {
     this.shadowsEnabled = null;
     this.screenName = `top`;
     this.keyholeShownAt = null;
+    this.keyholeAssembled = false;
 
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
@@ -97,9 +98,21 @@ export default class Scene3D {
     this.scene.add(this.camera);
     this.showKeyhole();
     this.updateSize();
+    this.waitForKeyhole();
 
     window.addEventListener(`resize`, this.onResize);
     document.body.addEventListener(`screenChanged`, this.onScreenChanged);
+  }
+
+  waitForKeyhole() {
+    this.keyhole.whenReady().then(() => {
+      if (!this.renderer) {
+        return;
+      }
+
+      this.renderer.compile(this.scene, this.camera);
+      this.keyholeAssembled = true;
+    });
   }
 
   createLightGroup() {
@@ -191,7 +204,7 @@ export default class Scene3D {
 
   invalidate(now) {
     if (this.keyholeShownAt === null) {
-      if (!this.keyhole.visible) {
+      if (!this.keyhole.visible || !this.keyholeAssembled) {
         return;
       }
 

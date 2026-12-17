@@ -134,8 +134,11 @@ export default class KeyholeScene extends Group {
     this.flyRigs = [];
     this.elapsed = null;
     this.addSaturn();
-    this.loadExtrudes();
-    this.loadModels();
+    this.ready = Promise.all([this.loadExtrudes(), this.loadModels()]);
+  }
+
+  whenReady() {
+    return this.ready;
   }
 
   addFlyRig(object, item) {
@@ -231,7 +234,7 @@ export default class KeyholeScene extends Group {
   }
 
   loadExtrudes() {
-    loadShapes().then((shapesByName) => {
+    return loadShapes().then((shapesByName) => {
       EXTRUDES.forEach((item) => {
         const preset = EXTRUDE_PRESETS[item.preset];
         const extrude = new Extrude(preset.name, preset, shapesByName);
@@ -265,14 +268,14 @@ export default class KeyholeScene extends Group {
   }
 
   loadModels() {
-    MODELS.forEach((item) => {
+    return Promise.all(MODELS.map((item) => {
       const material = item.name === `airplane` ? createMaterial(`basic`, `White`) : null;
 
-      loadModel(item.type, `${MODEL_ROOT}/${item.file}`, material).then((object) => {
+      return loadModel(item.type, `${MODEL_ROOT}/${item.file}`, material).then((object) => {
         object.name = item.name;
         centerOn(object, item.scale, item.rotation, [0, 0, 0], item.yaw, item.pitch);
         this.addFlyRig(object, item);
       });
-    });
+    }));
   }
 }
