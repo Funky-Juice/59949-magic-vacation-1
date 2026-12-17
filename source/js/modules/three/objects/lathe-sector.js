@@ -8,6 +8,11 @@ import {CarpetMaterial, RoadMaterial} from '../materials/striped-surface';
 
 const RADIAL_SEGMENTS = 32;
 const DEGREE = Math.PI / 180;
+const CARPET_INNER_RADIUS = 763;
+const CARPET_WIDTH = 180;
+const CARPET_ANGLE_START = 16;
+const CARPET_ANGLE_END = 74;
+const CARPET_CENTER_RADIUS = CARPET_INNER_RADIUS + CARPET_WIDTH / 2;
 
 const sectionPoints = (innerRadius, width, thickness) => {
   const outerRadius = innerRadius + width;
@@ -53,11 +58,11 @@ export default class LatheSector extends Group {
 
 export const createCarpet = (colors) => {
   const carpet = new LatheSector(
-      763,
-      180,
+      CARPET_INNER_RADIUS,
+      CARPET_WIDTH,
       3,
-      16 * DEGREE,
-      (74 - 16) * DEGREE,
+      CARPET_ANGLE_START * DEGREE,
+      (CARPET_ANGLE_END - CARPET_ANGLE_START) * DEGREE,
       new CarpetMaterial(colors)
   );
 
@@ -81,3 +86,5 @@ export const createRoad = () => {
 
   return road;
 };
+
+export {CARPET_ANGLE_END, CARPET_ANGLE_START, CARPET_CENTER_RADIUS};

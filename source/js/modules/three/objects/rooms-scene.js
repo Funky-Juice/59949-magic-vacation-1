@@ -3,6 +3,7 @@ import RoomFour from './room-four';
 import RoomOne from './room-one';
 import RoomThree from './room-three';
 import RoomTwo from './room-two';
+import Suitcase from './suitcase';
 
 const QUARTER_TURN = Math.PI / 2;
 // Угол комнаты занимает +X/+Z. В матрице Three.js поворот −45° выводит проём на камеру +Z.
@@ -15,6 +16,7 @@ export default class RoomsScene extends Group {
     this.name = `roomsScene`;
     this.rotation.y = OPENING_YAW;
     this.addRooms();
+    this.addSuitcase();
   }
 
   addRooms() {
@@ -24,9 +26,16 @@ export default class RoomsScene extends Group {
     });
   }
 
+  addSuitcase() {
+    this.suitcase = new Suitcase();
+    this.add(this.suitcase);
+  }
+
   showRoom(index) {
     const roomIndex = ((index % 4) + 4) % 4;
 
     this.rotation.y = OPENING_YAW - roomIndex * QUARTER_TURN;
+    // Круг чемодана держится у левой стены той комнаты, что сейчас перед камерой.
+    this.suitcase.rotation.y = roomIndex * QUARTER_TURN;
   }
 }

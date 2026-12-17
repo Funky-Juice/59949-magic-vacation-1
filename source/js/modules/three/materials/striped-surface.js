@@ -88,3 +88,5 @@ export class RoadMaterial extends ShaderMaterial {
     }));
   }
 }
+
+export {STRIPE_COUNT};
