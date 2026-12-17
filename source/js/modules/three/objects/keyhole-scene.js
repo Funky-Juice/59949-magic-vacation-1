@@ -1,4 +1,5 @@
 import {Box3, Group, Vector3} from 'three';
+import {easeOutCubic} from '../easing';
 import {loadShapes} from '../extrude/load-shapes';
 import {EXTRUDE_PRESETS} from '../extrude/presets';
 import {loadModel} from '../load-model';
@@ -8,6 +9,10 @@ import Saturn from './saturn';
 
 const MODEL_ROOT = `3d/module-6/scene-0-objects`;
 const WORLD_UP = new Vector3(0, 1, 0);
+const FLY_START_POSITION = [0, 0, 0];
+const FLY_START_SCALE = 0;
+// Две секунды с кубическим хвостом: вылет успевает разогнаться и долго дотормаживается.
+const FLY_DURATION = 2000;
 const toRadians = (degrees) => (degrees * Math.PI) / 180;
 
 // Позиция — центр силуэта. Больший Z ближе к камере: фламинго и арбуз впереди, вопрос у стены.
@@ -15,28 +20,33 @@ const toRadians = (degrees) => (degrees * Math.PI) / 180;
 // yaw и pitch — градусы поверх rotation. Плюс yaw — против часовой вокруг мировой Y.
 // Плюс pitch (rotateX) опускает нос самолёта в глубину, от камеры.
 // Крутить: yaw снежинки и чемодана, position[0] чемодана, pitch самолёта.
+// flyRotation — стартовый поворот группы вылета; к финалу группа приходит в нуль.
 const EXTRUDES = [
   {preset: `keyhole`},
   {
     preset: `flamingo`,
     position: [-380, 275, 160],
     rotation: [0.2, 0.55 + Math.PI, 0.3],
+    flyRotation: [0.45, -0.35, 0.2],
   },
   {
     preset: `snowflake`,
     position: [-320, 55, 90],
     rotation: [0.35, -0.5, 0.15],
     yaw: 185,
+    flyRotation: [-0.3, 0.5, -0.25],
   },
   {
     preset: `question`,
     position: [130, -310, 40],
     rotation: [0.35, 0.15, 0.4],
+    flyRotation: [0.25, -0.4, 0.55],
   },
   {
     preset: `leafKeyhole`,
     position: [490, 235, 110],
     rotation: [-0.41, -0.71, -1.41],
+    flyRotation: [-0.5, 0.3, -0.35],
   },
 ];
 
@@ -49,6 +59,7 @@ const MODELS = [
     position: [240, 110, 75],
     rotation: [toRadians(90), toRadians(150), toRadians(-30)],
     pitch: 20,
+    flyRotation: [-0.4, 0.25, 0.5],
   },
   {
     name: `watermelon`,
@@ -57,6 +68,7 @@ const MODELS = [
     scale: 1.5,
     position: [-490, -270, 210],
     rotation: [toRadians(18), toRadians(-20), toRadians(130)],
+    flyRotation: [0.5, -0.2, -0.45],
   },
   {
     name: `suitcase`,
@@ -66,10 +78,17 @@ const MODELS = [
     position: [-40, -75, 120],
     rotation: [toRadians(40), toRadians(-120), toRadians(35)],
     yaw: -20,
+    flyRotation: [-0.25, 0.4, 0.3],
   },
 ];
 
-const SATURN_SCALE = 0.5;
+const SATURN_POSE = {
+  name: `saturn`,
+  scale: 0.5,
+  position: [360, -115, 140],
+  rotation: [2.66, -0.85, 2.87],
+  flyRotation: [0.35, 0.45, -0.4],
+};
 
 const centerOn = (object, scale, rotation, position, yaw = 0, pitch = 0) => {
   const box = new Box3();
@@ -95,18 +114,88 @@ export default class KeyholeScene extends Group {
     super();
 
     this.name = `keyholeScene`;
+    this.flyRigs = [];
+    this.elapsed = null;
     this.addSaturn();
     this.loadExtrudes();
     this.loadModels();
   }
 
+  addFlyRig(object, item) {
+    const flyGroup = new Group();
+    const startRotation = item.flyRotation;
+
+    flyGroup.name = `${item.name}Fly`;
+    flyGroup.position.set(
+        FLY_START_POSITION[0],
+        FLY_START_POSITION[1],
+        FLY_START_POSITION[2]
+    );
+    flyGroup.rotation.set(startRotation[0], startRotation[1], startRotation[2]);
+    flyGroup.scale.setScalar(FLY_START_SCALE);
+    flyGroup.add(object);
+
+    const rig = {
+      name: item.name,
+      flyGroup,
+      finalPosition: item.position.slice(),
+      startRotation: startRotation.slice(),
+      flightDone: false,
+    };
+
+    this.flyRigs.push(rig);
+    this.add(flyGroup);
+
+    if (this.elapsed !== null) {
+      this.applyRig(rig, this.elapsed);
+    }
+  }
+
+  update(elapsed) {
+    this.elapsed = elapsed;
+    this.flyRigs.forEach((rig) => {
+      this.applyRig(rig, elapsed);
+    });
+  }
+
+  applyRig(rig, elapsed) {
+    if (elapsed < FLY_DURATION) {
+      this.placeFlight(rig, easeOutCubic(elapsed / FLY_DURATION));
+      return;
+    }
+
+    if (!rig.flightDone) {
+      this.placeFlight(rig, 1);
+      rig.flightDone = true;
+    }
+  }
+
+  placeFlight(rig, eased) {
+    const remain = 1 - eased;
+
+    rig.flyGroup.position.set(
+        rig.finalPosition[0] * eased,
+        rig.finalPosition[1] * eased,
+        rig.finalPosition[2] * eased
+    );
+    rig.flyGroup.scale.setScalar(eased);
+    rig.flyGroup.rotation.set(
+        rig.startRotation[0] * remain,
+        rig.startRotation[1] * remain,
+        rig.startRotation[2] * remain
+    );
+  }
+
   addSaturn() {
     const saturn = new Saturn(undefined, {withRope: false});
 
-    saturn.scale.setScalar(SATURN_SCALE);
-    saturn.position.set(360, -115, 140);
-    saturn.rotation.set(2.66, -0.85, 2.87);
-    this.add(saturn);
+    saturn.scale.setScalar(SATURN_POSE.scale);
+    saturn.rotation.set(
+        SATURN_POSE.rotation[0],
+        SATURN_POSE.rotation[1],
+        SATURN_POSE.rotation[2]
+    );
+    this.addFlyRig(saturn, SATURN_POSE);
   }
 
   loadExtrudes() {
@@ -132,10 +221,13 @@ export default class KeyholeScene extends Group {
     pivot.name = extrude.name;
     extrude.position.y = -preset.height / 2;
     pivot.add(extrude);
-    pivot.position.set(item.position[0], item.position[1], item.position[2]);
     pivot.rotation.set(item.rotation[0], item.rotation[1], item.rotation[2]);
     pivot.rotateOnWorldAxis(WORLD_UP, toRadians(item.yaw || 0));
-    this.add(pivot);
+    this.addFlyRig(pivot, {
+      name: extrude.name,
+      position: item.position,
+      flyRotation: item.flyRotation,
+    });
   }
 
   loadModels() {
@@ -144,8 +236,8 @@ export default class KeyholeScene extends Group {
 
       loadModel(item.type, `${MODEL_ROOT}/${item.file}`, material).then((object) => {
         object.name = item.name;
-        centerOn(object, item.scale, item.rotation, item.position, item.yaw, item.pitch);
-        this.add(object);
+        centerOn(object, item.scale, item.rotation, [0, 0, 0], item.yaw, item.pitch);
+        this.addFlyRig(object, item);
       });
     });
   }

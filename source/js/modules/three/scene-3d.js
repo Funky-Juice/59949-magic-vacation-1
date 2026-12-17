@@ -63,6 +63,7 @@ export default class Scene3D {
     this.lights = null;
     this.shadowsEnabled = null;
     this.screenName = `top`;
+    this.keyholeShownAt = null;
 
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
@@ -183,8 +184,28 @@ export default class Scene3D {
       return;
     }
 
+    this.invalidate(performance.now());
     this.renderer.render(this.scene, this.camera);
     this.frameId = window.requestAnimationFrame(this.tick);
+  }
+
+  invalidate(now) {
+    if (this.keyholeShownAt === null) {
+      if (!this.keyhole.visible) {
+        return;
+      }
+
+      this.keyholeShownAt = now;
+    }
+
+    const elapsed = now - this.keyholeShownAt;
+
+    if (!this.keyhole.visible) {
+      this.keyhole.elapsed = elapsed;
+      return;
+    }
+
+    this.keyhole.update(elapsed);
   }
 
   updateSize() {
