@@ -1,5 +1,6 @@
 import {CylinderGeometry, Mesh} from 'three';
 import {createMaterial} from '../materials';
+import Compass from './compass';
 import {createRoad} from './lathe-sector';
 import Room from './room';
 import Snowman from './snowman';
@@ -23,6 +24,11 @@ export default class RoomThree extends Room {
     this.addSnowman();
     this.addRoad();
     this.addPosts();
+    this.addCompass();
+  }
+
+  addCompass() {
+    this.addObject(new Compass());
   }
 
   addSnowman() {
