@@ -1,0 +1,32 @@
+import {Group} from 'three';
+import RoomFour from './room-four';
+import RoomOne from './room-one';
+import RoomThree from './room-three';
+import RoomTwo from './room-two';
+
+const QUARTER_TURN = Math.PI / 2;
+// Угол комнаты занимает +X/+Z. В матрице Three.js поворот −45° выводит проём на камеру +Z.
+const OPENING_YAW = -Math.PI / 4;
+
+export default class RoomsScene extends Group {
+  constructor() {
+    super();
+
+    this.name = `roomsScene`;
+    this.rotation.y = OPENING_YAW;
+    this.addRooms();
+  }
+
+  addRooms() {
+    [new RoomOne(), new RoomTwo(), new RoomThree(), new RoomFour()].forEach((room, index) => {
+      room.rotation.y = index * QUARTER_TURN;
+      this.add(room);
+    });
+  }
+
+  showRoom(index) {
+    const roomIndex = ((index % 4) + 4) % 4;
+
+    this.rotation.y = OPENING_YAW - roomIndex * QUARTER_TURN;
+  }
+}
