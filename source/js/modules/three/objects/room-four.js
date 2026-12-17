@@ -5,6 +5,7 @@ import Extrude from './extrude';
 import {createCarpet} from './lathe-sector';
 import Room from './room';
 import Saturn from './saturn';
+import Sonya from './sonya';
 
 const FLOWER_COLOR = `ShadowedAdditionalPurple`;
 const DARK_SATURN = {
@@ -27,6 +28,11 @@ export default class RoomFour extends Room {
     this.addCarpet();
     this.addChandelier();
     this.addFlower();
+    this.addSonya();
+  }
+
+  addSonya() {
+    this.addObject(new Sonya());
   }
 
   addCarpet() {
