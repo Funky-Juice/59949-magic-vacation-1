@@ -5,6 +5,7 @@ import {
   SphereGeometry,
 } from 'three';
 import {createMaterial} from '../materials';
+import {setMeshShadows} from '../shadows';
 
 const ROUND_SEGMENTS = 32;
 
@@ -47,5 +48,6 @@ export default class Snowman extends Group {
     head.add(headMesh, nose);
 
     this.add(body, head);
+    setMeshShadows(this);
   }
 }

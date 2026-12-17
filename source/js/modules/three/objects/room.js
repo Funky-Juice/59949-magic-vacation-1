@@ -8,6 +8,7 @@ import {
 } from 'three';
 import {loadModel} from '../load-model';
 import {createMaterial} from '../materials';
+import {setMeshShadows} from '../shadows';
 
 const ROOMS_ROOT = `3d/module-6/rooms-scenes`;
 const WALL_PATH = `${ROOMS_ROOT}/common/WallCornerUnit.obj`;
@@ -85,6 +86,7 @@ export default class Room extends Group {
   }
 
   addObject(object) {
+    setMeshShadows(object);
     this.add(object);
   }
 
@@ -97,7 +99,7 @@ export default class Room extends Group {
     floor.name = `floor`;
     // Четверть в +X/+Z совпадает с углом WallCornerUnit.
     floor.rotation.x = -QUARTER_TURN;
-    this.add(floor);
+    this.addObject(floor);
   }
 
   loadWall(reflection, color) {
@@ -112,7 +114,7 @@ export default class Room extends Group {
           child.material = material;
         }
       });
-      this.add(wall);
+      this.addObject(wall);
     });
   }
 
@@ -125,7 +127,7 @@ export default class Room extends Group {
       object.name = `static`;
       assignMissingMapTexture(object);
       this.placeStatic(object);
-      this.add(object);
+      this.addObject(object);
     });
   }
 }

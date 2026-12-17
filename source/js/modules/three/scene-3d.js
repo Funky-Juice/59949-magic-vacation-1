@@ -2,6 +2,7 @@ import {
   DirectionalLight,
   Group,
   Object3D,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   PointLight,
   Scene,
@@ -9,6 +10,7 @@ import {
 } from 'three';
 import KeyholeScene from './objects/keyhole-scene';
 import RoomsScene from './objects/rooms-scene';
+import {areLightsEnabled, areStoryShadowsEnabled, setMeshShadows, setShadowsActive} from './shadows';
 
 const FOV = 35;
 const NEAR = 0.1;
@@ -20,6 +22,25 @@ const STORY_PITCH = (15 * Math.PI) / 180;
 const CLEAR_COLOR = 0x5f458c;
 const LIGHT_DISTANCE = 750;
 const LIGHT_PITCH = (15 * Math.PI) / 180;
+const SHADOW_MAP_SIZE = 512;
+const SHADOW_NEAR = 0.5;
+const SHADOW_BIAS = -0.02;
+// Three.js подставляет distance в far теневой камеры. При 975 комнаты оказываются
+// за картой, и у Lambert это обнуляет в том числе направленный свет.
+const POINT_LIGHT_DISTANCE = 4500;
+const KEYHOLE_SIDE_INTENSITY = 0.6;
+const KEYHOLE_FILL_INTENSITY = 0.95;
+const STORY_SIDE_INTENSITY = 0.3;
+const STORY_FILL_INTENSITY = 0.45;
+
+const enablePointShadow = (light) => {
+  light.castShadow = true;
+  light.shadow.mapSize.width = SHADOW_MAP_SIZE;
+  light.shadow.mapSize.height = SHADOW_MAP_SIZE;
+  light.shadow.bias = SHADOW_BIAS;
+  light.shadow.camera.near = SHADOW_NEAR;
+  light.shadow.camera.far = light.distance;
+};
 const HIDDEN_CLASS = `animation-screen--hidden`;
 const SCENE_SCREENS = [`top`, `story`];
 
@@ -39,6 +60,9 @@ export default class Scene3D {
     this.camera = null;
     this.running = false;
     this.frameId = null;
+    this.lights = null;
+    this.shadowsEnabled = null;
+    this.screenName = `top`;
 
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
@@ -56,6 +80,7 @@ export default class Scene3D {
     this.renderer.setClearColor(CLEAR_COLOR);
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.shadowMap.type = PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new Scene();
@@ -82,18 +107,52 @@ export default class Scene3D {
     const keyTarget = new Object3D();
 
     keyLight.position.set(0, 0, 0);
+    keyLight.castShadow = false;
     keyTarget.position.set(0, -Math.tan(LIGHT_PITCH) * LIGHT_DISTANCE, -LIGHT_DISTANCE);
     keyLight.target = keyTarget;
 
-    const sideLight = new PointLight(0xf6f2ff, 0.6, 975, 2);
+    const sideLight = new PointLight(0xf6f2ff, KEYHOLE_SIDE_INTENSITY, POINT_LIGHT_DISTANCE, 2);
     sideLight.position.set(-785, -350, -710);
+    enablePointShadow(sideLight);
 
-    const fillLight = new PointLight(0xf5feff, 0.95, 975, 2);
+    const fillLight = new PointLight(0xf5feff, KEYHOLE_FILL_INTENSITY, POINT_LIGHT_DISTANCE, 2);
     fillLight.position.set(730, 800, -985);
+    enablePointShadow(fillLight);
 
+    this.sideLight = sideLight;
+    this.fillLight = fillLight;
     lights.add(keyLight, keyTarget, sideLight, fillLight);
+    this.lights = lights;
+    this.updateLighting();
 
     return lights;
+  }
+
+  updateLighting() {
+    const lightsOn = areLightsEnabled();
+    const shadowsOn = this.screenName === `story` && areStoryShadowsEnabled();
+
+    setShadowsActive(shadowsOn);
+    this.renderer.shadowMap.enabled = shadowsOn;
+
+    if (this.sideLight) {
+      this.sideLight.castShadow = shadowsOn;
+    }
+
+    if (this.fillLight) {
+      this.fillLight.castShadow = shadowsOn;
+    }
+
+    if (this.lights) {
+      this.lights.visible = lightsOn;
+    }
+
+    if (!this.scene || shadowsOn === this.shadowsEnabled) {
+      return;
+    }
+
+    this.shadowsEnabled = shadowsOn;
+    setMeshShadows(this.scene);
   }
 
   start() {
@@ -144,20 +203,34 @@ export default class Scene3D {
 
   onResize() {
     this.updateSize();
+    this.updateLighting();
+  }
+
+  setPointLightReach(distance, sideIntensity, fillIntensity) {
+    this.sideLight.distance = distance;
+    this.sideLight.intensity = sideIntensity;
+    this.fillLight.distance = distance;
+    this.fillLight.intensity = fillIntensity;
   }
 
   showKeyhole() {
+    this.screenName = `top`;
     this.keyhole.visible = true;
     this.rooms.visible = false;
     this.camera.position.set(0, 0, CAMERA_Z);
     this.camera.lookAt(0, 0, 0);
+    this.setPointLightReach(POINT_LIGHT_DISTANCE, KEYHOLE_SIDE_INTENSITY, KEYHOLE_FILL_INTENSITY);
+    this.updateLighting();
   }
 
   showRooms() {
+    this.screenName = `story`;
     this.keyhole.visible = false;
     this.rooms.visible = true;
     this.camera.position.set(0, STORY_CAMERA_Y, STORY_CAMERA_Z);
     this.camera.lookAt(0, STORY_CAMERA_Y - STORY_CAMERA_Z * Math.tan(STORY_PITCH), 0);
+    this.setPointLightReach(POINT_LIGHT_DISTANCE, STORY_SIDE_INTENSITY, STORY_FILL_INTENSITY);
+    this.updateLighting();
   }
 
   showStoryRoom(index) {

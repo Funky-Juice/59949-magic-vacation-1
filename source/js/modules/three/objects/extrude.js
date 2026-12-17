@@ -7,6 +7,7 @@ import {
   PlaneGeometry,
 } from 'three';
 import {createMaterial} from '../materials';
+import {setMeshShadows} from '../shadows';
 
 const BEVEL_SEGMENTS = 4;
 const CURVE_SEGMENTS = 12;
@@ -151,6 +152,8 @@ export default class Extrude extends Group {
     if (settings.coverColor) {
       this.add(createCover(this, settings, bounds));
     }
+
+    setMeshShadows(this);
   }
 
   svgPointOnFront(svgX, svgY) {

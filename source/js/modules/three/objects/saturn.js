@@ -8,6 +8,7 @@ import {
   Vector2,
 } from 'three';
 import {createMaterial} from '../materials';
+import {setMeshShadows} from '../shadows';
 
 const DEGREE = Math.PI / 180;
 const ROUND_SEGMENTS = 32;
@@ -70,27 +71,27 @@ export default class Saturn extends Group {
     this.add(planet, ring);
 
     // Люстра комнат держит канат и бусину. На скважине остаётся сфера и диск.
-    if (!withRope) {
-      return;
+    if (withRope) {
+      const bead = new Group();
+      const rope = new Group();
+
+      bead.name = `saturnBead`;
+      bead.position.y = BEAD_Y;
+      bead.add(new Mesh(
+          new SphereGeometry(BEAD_RADIUS, ROUND_SEGMENTS, ROUND_SEGMENTS),
+          purple
+      ));
+
+      rope.name = `saturnRope`;
+      rope.position.y = ROPE_Y;
+      rope.add(new Mesh(
+          new CylinderGeometry(ROPE_RADIUS, ROPE_RADIUS, ROPE_HEIGHT, ROUND_SEGMENTS),
+          createMaterial(`soft`, palette.rope)
+      ));
+
+      this.add(bead, rope);
     }
 
-    const bead = new Group();
-    const rope = new Group();
-
-    bead.name = `saturnBead`;
-    bead.position.y = BEAD_Y;
-    bead.add(new Mesh(
-        new SphereGeometry(BEAD_RADIUS, ROUND_SEGMENTS, ROUND_SEGMENTS),
-        purple
-    ));
-
-    rope.name = `saturnRope`;
-    rope.position.y = ROPE_Y;
-    rope.add(new Mesh(
-        new CylinderGeometry(ROPE_RADIUS, ROPE_RADIUS, ROPE_HEIGHT, ROUND_SEGMENTS),
-        createMaterial(`soft`, palette.rope)
-    ));
-
-    this.add(bead, rope);
+    setMeshShadows(this);
   }
 }

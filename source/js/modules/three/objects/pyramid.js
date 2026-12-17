@@ -1,5 +1,6 @@
 import {ConeGeometry, Group, Mesh} from 'three';
 import {createMaterial} from '../materials';
+import {setMeshShadows} from '../shadows';
 
 const BASE_SIDE = 250;
 const HEIGHT = 280;
@@ -27,5 +28,6 @@ export default class Pyramid extends Group {
     mesh.position.y = HEIGHT / 2;
     mesh.rotation.y = FACE_TO_CAMERA;
     this.add(mesh);
+    setMeshShadows(this);
   }
 }

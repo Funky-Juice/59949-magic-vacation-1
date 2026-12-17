@@ -1,5 +1,6 @@
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import {OBJLoader} from 'three/examples/jsm/loaders/OBJLoader';
+import {setMeshShadows} from './shadows';
 
 const LOADERS = {
   obj: OBJLoader,
@@ -38,6 +39,7 @@ const loadModel = (type, path, material) => new Promise((resolve, reject) => {
           applyMaterial(object, material);
         }
 
+        setMeshShadows(object);
         resolve(object);
       },
       null,

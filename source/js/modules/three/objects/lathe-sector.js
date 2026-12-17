@@ -5,6 +5,7 @@ import {
   Vector2,
 } from 'three';
 import {CarpetMaterial, RoadMaterial} from '../materials/striped-surface';
+import {setMeshShadows} from '../shadows';
 
 const RADIAL_SEGMENTS = 32;
 const DEGREE = Math.PI / 180;
@@ -53,6 +54,7 @@ export default class LatheSector extends Group {
     }
 
     this.add(new Mesh(geometry, material));
+    setMeshShadows(this);
   }
 }
 

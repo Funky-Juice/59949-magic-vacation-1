@@ -6,6 +6,7 @@ import {
   SphereGeometry,
 } from 'three';
 import {createMaterial} from '../materials';
+import {setMeshShadows} from '../shadows';
 
 const ROUND_SEGMENTS = 32;
 const FACE_TO_CAMERA = -Math.PI / 4;
@@ -89,5 +90,6 @@ export default class Lantern extends Group {
     lamp.add(shelf, glassMesh, cap);
 
     this.add(base, pole, lamp);
+    setMeshShadows(this);
   }
 }
