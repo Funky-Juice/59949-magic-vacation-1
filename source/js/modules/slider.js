@@ -1,5 +1,6 @@
 import Swiper from "swiper";
 import {showScene} from "./three/scene-planes";
+import {showStoryRoom} from "./three/scene-3d";
 
 let storySlider;
 
@@ -84,7 +85,10 @@ export default () => {
   };
 
   const setStoryScene = (index = 0) => {
-    showScene(Math.floor(index / 2) + 1);
+    const chapter = Math.floor(index / 2);
+
+    showScene(chapter + 1);
+    showStoryRoom(chapter);
   };
 
   const setColorThemeAttr = (index = 0) => {
