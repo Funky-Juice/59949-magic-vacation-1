@@ -13,6 +13,7 @@ const FLY_START_POSITION = [0, 0, 0];
 const FLY_START_SCALE = 0;
 // Две секунды с кубическим хвостом: вылет успевает разогнаться и долго дотормаживается.
 const FLY_DURATION = 2000;
+const FULL_TURN = Math.PI * 2;
 const toRadians = (degrees) => (degrees * Math.PI) / 180;
 
 // Позиция — центр силуэта. Больший Z ближе к камере: фламинго и арбуз впереди, вопрос у стены.
@@ -28,6 +29,8 @@ const EXTRUDES = [
     position: [-380, 275, 160],
     rotation: [0.2, 0.55 + Math.PI, 0.3],
     flyRotation: [0.45, -0.35, 0.2],
+    swayAmplitude: 7,
+    swayPeriod: 3200,
   },
   {
     preset: `snowflake`,
@@ -35,18 +38,24 @@ const EXTRUDES = [
     rotation: [0.35, -0.5, 0.15],
     yaw: 185,
     flyRotation: [-0.3, 0.5, -0.25],
+    swayAmplitude: 4.5,
+    swayPeriod: 2600,
   },
   {
     preset: `question`,
     position: [130, -310, 40],
     rotation: [0.35, 0.15, 0.4],
     flyRotation: [0.25, -0.4, 0.55],
+    swayAmplitude: 8.5,
+    swayPeriod: 4100,
   },
   {
     preset: `leafKeyhole`,
     position: [490, 235, 110],
     rotation: [-0.41, -0.71, -1.41],
     flyRotation: [-0.5, 0.3, -0.35],
+    swayAmplitude: 5.5,
+    swayPeriod: 2900,
   },
 ];
 
@@ -60,6 +69,8 @@ const MODELS = [
     rotation: [toRadians(90), toRadians(150), toRadians(-30)],
     pitch: 20,
     flyRotation: [-0.4, 0.25, 0.5],
+    swayAmplitude: 4,
+    swayPeriod: 3500,
   },
   {
     name: `watermelon`,
@@ -69,6 +80,8 @@ const MODELS = [
     position: [-490, -270, 210],
     rotation: [toRadians(18), toRadians(-20), toRadians(130)],
     flyRotation: [0.5, -0.2, -0.45],
+    swayAmplitude: 6.5,
+    swayPeriod: 3800,
   },
   {
     name: `suitcase`,
@@ -79,6 +92,8 @@ const MODELS = [
     rotation: [toRadians(40), toRadians(-120), toRadians(35)],
     yaw: -20,
     flyRotation: [-0.25, 0.4, 0.3],
+    swayAmplitude: 7.5,
+    swayPeriod: 4400,
   },
 ];
 
@@ -88,6 +103,8 @@ const SATURN_POSE = {
   position: [360, -115, 140],
   rotation: [2.66, -0.85, 2.87],
   flyRotation: [0.35, 0.45, -0.4],
+  swayAmplitude: 5,
+  swayPeriod: 3600,
 };
 
 const centerOn = (object, scale, rotation, position, yaw = 0, pitch = 0) => {
@@ -123,9 +140,11 @@ export default class KeyholeScene extends Group {
 
   addFlyRig(object, item) {
     const flyGroup = new Group();
+    const swayGroup = new Group();
     const startRotation = item.flyRotation;
 
     flyGroup.name = `${item.name}Fly`;
+    swayGroup.name = `${item.name}Sway`;
     flyGroup.position.set(
         FLY_START_POSITION[0],
         FLY_START_POSITION[1],
@@ -133,13 +152,17 @@ export default class KeyholeScene extends Group {
     );
     flyGroup.rotation.set(startRotation[0], startRotation[1], startRotation[2]);
     flyGroup.scale.setScalar(FLY_START_SCALE);
-    flyGroup.add(object);
 
+    swayGroup.add(object);
+    flyGroup.add(swayGroup);
     const rig = {
       name: item.name,
       flyGroup,
+      swayGroup,
       finalPosition: item.position.slice(),
       startRotation: startRotation.slice(),
+      swayAmplitude: item.swayAmplitude,
+      swayPeriod: item.swayPeriod,
       flightDone: false,
     };
 
@@ -159,8 +182,11 @@ export default class KeyholeScene extends Group {
   }
 
   applyRig(rig, elapsed) {
-    if (elapsed < FLY_DURATION) {
+    const flightRate = elapsed < FLY_DURATION ? 1 : 0;
+
+    if (flightRate !== 0) {
       this.placeFlight(rig, easeOutCubic(elapsed / FLY_DURATION));
+      rig.swayGroup.position.y = 0;
       return;
     }
 
@@ -168,6 +194,12 @@ export default class KeyholeScene extends Group {
       this.placeFlight(rig, 1);
       rig.flightDone = true;
     }
+
+    const swayTime = elapsed - FLY_DURATION;
+
+    rig.swayGroup.position.y = rig.swayAmplitude * Math.sin(
+        (swayTime / rig.swayPeriod) * FULL_TURN
+    );
   }
 
   placeFlight(rig, eased) {
@@ -227,6 +259,8 @@ export default class KeyholeScene extends Group {
       name: extrude.name,
       position: item.position,
       flyRotation: item.flyRotation,
+      swayAmplitude: item.swayAmplitude,
+      swayPeriod: item.swayPeriod,
     });
   }
 
