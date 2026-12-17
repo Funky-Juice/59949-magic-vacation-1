@@ -8,16 +8,28 @@ import {
   WebGLRenderer,
 } from 'three';
 import KeyholeScene from './objects/keyhole-scene';
+import RoomsScene from './objects/rooms-scene';
 
 const FOV = 35;
 const NEAR = 0.1;
 const FAR = 5000;
 const CAMERA_Z = 1405;
+const STORY_CAMERA_Y = 800;
+const STORY_CAMERA_Z = 2550;
+const STORY_PITCH = (15 * Math.PI) / 180;
 const CLEAR_COLOR = 0x5f458c;
 const LIGHT_DISTANCE = 750;
 const LIGHT_PITCH = (15 * Math.PI) / 180;
 const HIDDEN_CLASS = `animation-screen--hidden`;
 const SCENE_SCREENS = [`top`, `story`];
+
+let activeScene = null;
+
+export const showStoryRoom = (index) => {
+  if (activeScene) {
+    activeScene.showStoryRoom(index);
+  }
+};
 
 export default class Scene3D {
   constructor() {
@@ -48,12 +60,16 @@ export default class Scene3D {
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
-    this.camera.position.set(0, 0, CAMERA_Z);
-    this.camera.lookAt(0, 0, 0);
+    this.keyhole = new KeyholeScene();
+    this.rooms = new RoomsScene();
+    this.rooms.visible = false;
+    activeScene = this;
 
-    this.scene.add(new KeyholeScene());
+    this.scene.add(this.keyhole);
+    this.scene.add(this.rooms);
     this.camera.add(this.createLightGroup());
     this.scene.add(this.camera);
+    this.showKeyhole();
     this.updateSize();
 
     window.addEventListener(`resize`, this.onResize);
@@ -130,12 +146,38 @@ export default class Scene3D {
     this.updateSize();
   }
 
+  showKeyhole() {
+    this.keyhole.visible = true;
+    this.rooms.visible = false;
+    this.camera.position.set(0, 0, CAMERA_Z);
+    this.camera.lookAt(0, 0, 0);
+  }
+
+  showRooms() {
+    this.keyhole.visible = false;
+    this.rooms.visible = true;
+    this.camera.position.set(0, STORY_CAMERA_Y, STORY_CAMERA_Z);
+    this.camera.lookAt(0, STORY_CAMERA_Y - STORY_CAMERA_Z * Math.tan(STORY_PITCH), 0);
+  }
+
+  showStoryRoom(index) {
+    this.rooms.showRoom(index);
+  }
+
   onScreenChanged(evt) {
-    if (SCENE_SCREENS.includes(evt.detail.screenName)) {
-      this.start();
+    const screenName = evt.detail.screenName;
+
+    if (!SCENE_SCREENS.includes(screenName)) {
+      this.stop();
       return;
     }
 
-    this.stop();
+    if (screenName === `story`) {
+      this.showRooms();
+    } else {
+      this.showKeyhole();
+    }
+
+    this.start();
   }
 }
