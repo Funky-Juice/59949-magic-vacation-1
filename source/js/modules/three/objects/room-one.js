@@ -1,6 +1,7 @@
 import {Group} from 'three';
 import {EXTRUDE_PRESETS} from '../extrude/presets';
 import {loadShapes} from '../extrude/load-shapes';
+import Dog from './dog';
 import Extrude from './extrude';
 import {createCarpet} from './lathe-sector';
 import Room from './room';
@@ -23,6 +24,11 @@ export default class RoomOne extends Room {
     this.addCarpet();
     this.addChandelier();
     this.addFlower();
+    this.addDog();
+  }
+
+  addDog() {
+    this.addObject(new Dog());
   }
 
   addCarpet() {
