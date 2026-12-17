@@ -68,12 +68,12 @@ export const createCarpet = (colors) => {
 
 export const createRoad = () => {
   const road = new LatheSector(
-      732,
-      160,
+      720,
+      200,
       3,
       0,
       90 * DEGREE,
-      new RoadMaterial(),
+      new RoadMaterial({markShare: 20 / 200}),
       true
   );
 
