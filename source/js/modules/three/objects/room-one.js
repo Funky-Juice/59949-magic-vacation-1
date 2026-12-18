@@ -8,9 +8,15 @@ import Room from './room';
 import Saturn from './saturn';
 
 const FLOWER_COLOR = `ShadowedLightPurple`;
-// Верх каната. Планета висит на 1000 ниже — там ось будущего покачивания.
+// Верх каната. Планета висит на 1000 ниже — ось маха.
 const HANGER_POSITION = [318, 1500, 212];
 const ROPE_LENGTH = 1000;
+const DEGREE = Math.PI / 180;
+// Один угол плоскости. π/4 выводит ось маха на камеру, когда проём комнаты 1 смотрит в неё.
+const PLANE_ANGLE = Math.PI / 4;
+// Синус без затухания. Несколько градусов на канате 1000 уже сдвигают планету.
+const SWING_PERIOD = 3600;
+const SWING_AMPLITUDE = 5 * DEGREE;
 // Первый мах хвоста — после касания пола, не после сжатия чемодана.
 const TAIL_DELAY = 200;
 
@@ -37,6 +43,15 @@ export default class RoomOne extends Room {
 
   updateIdle(time) {
     this.updateTail(time);
+
+    if (!this.swing || !this.saturn) {
+      return;
+    }
+
+    const phase = (time / SWING_PERIOD) * Math.PI * 2;
+
+    this.swing.rotation.z = SWING_AMPLITUDE * Math.sin(phase);
+    this.saturn.updateIdle(time, SWING_PERIOD);
   }
 
   updateTail(time) {
@@ -68,13 +83,22 @@ export default class RoomOne extends Room {
 
   addChandelier() {
     const hanger = new Group();
+    const plane = new Group();
+    const swing = new Group();
     const saturn = new Saturn();
 
     hanger.name = `chandelier`;
     hanger.position.set(HANGER_POSITION[0], HANGER_POSITION[1], HANGER_POSITION[2]);
+    plane.name = `chandelierPlane`;
+    plane.rotation.y = PLANE_ANGLE;
+    swing.name = `chandelierSwing`;
     saturn.position.y = -ROPE_LENGTH;
     saturn.rotation.y = -Math.PI / 2;
-    hanger.add(saturn);
+    swing.add(saturn);
+    plane.add(swing);
+    hanger.add(plane);
+    this.swing = swing;
+    this.saturn = saturn;
     this.addObject(hanger);
   }
 

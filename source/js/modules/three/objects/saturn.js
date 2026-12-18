@@ -26,6 +26,9 @@ const RING_INNER_RADIUS = 80;
 const RING_WIDTH = 40;
 const RING_THICKNESS = 2;
 const RING_TILT = 18 * DEGREE;
+// Качание диска вокруг покоя. Тот же период, что у люстры, фаза позже. Без затухания.
+const RING_AMPLITUDE = 4 * DEGREE;
+const RING_PHASE = 1.15;
 const ROPE_RADIUS = 1;
 const ROPE_HEIGHT = 1000;
 const ROPE_Y = 500;
@@ -61,12 +64,17 @@ export default class Saturn extends Group {
         createMaterial(`soft`, palette.planet)
     ));
 
+    const ringSwing = new Group();
+
     ring.name = `saturnRing`;
     ring.rotation.x = RING_TILT;
-    ring.add(new Mesh(
+    ringSwing.name = `saturnRingSwing`;
+    ringSwing.add(new Mesh(
         new LatheGeometry(ringPoints(), ROUND_SEGMENTS),
         purple
     ));
+    ring.add(ringSwing);
+    this.ringSwing = ringSwing;
 
     this.add(planet, ring);
 
@@ -93,5 +101,16 @@ export default class Saturn extends Group {
     }
 
     setMeshShadows(this);
+  }
+
+  updateIdle(time, period) {
+    if (!this.ringSwing || !period) {
+      return;
+    }
+
+    // Наклон 18° остаётся на родителе. Дочерняя группа качает диск на своей оси.
+    const phase = (time / period) * Math.PI * 2 - RING_PHASE;
+
+    this.ringSwing.rotation.x = RING_AMPLITUDE * Math.sin(phase);
   }
 }
