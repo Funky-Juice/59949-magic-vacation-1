@@ -11,6 +11,8 @@ const FLOWER_COLOR = `ShadowedLightPurple`;
 // Верх каната. Планета висит на 1000 ниже — там ось будущего покачивания.
 const HANGER_POSITION = [318, 1500, 212];
 const ROPE_LENGTH = 1000;
+// Первый мах хвоста — после касания пола, не после сжатия чемодана.
+const TAIL_DELAY = 200;
 
 export default class RoomOne extends Room {
   constructor() {
@@ -21,6 +23,7 @@ export default class RoomOne extends Room {
     });
 
     this.name = `roomOne`;
+    this.tailStart = null;
     this.addCarpet();
     this.addChandelier();
     this.addFlower();
@@ -28,7 +31,32 @@ export default class RoomOne extends Room {
   }
 
   addDog() {
-    this.addObject(new Dog());
+    this.dog = new Dog();
+    this.addObject(this.dog);
+  }
+
+  updateIdle(time) {
+    this.updateTail(time);
+  }
+
+  updateTail(time) {
+    if (!this.dog) {
+      return;
+    }
+
+    const suitcase = this.parent && this.parent.suitcase;
+
+    if (!suitcase || !suitcase.hasTouchedFloor()) {
+      this.dog.updateIdle(null);
+      return;
+    }
+
+    // 200 мс только у первого касания. Если падение уже не играется, хвост не ждёт снова.
+    if (this.tailStart === null) {
+      this.tailStart = time + (suitcase.appearDone ? 0 : TAIL_DELAY);
+    }
+
+    this.dog.updateIdle(time < this.tailStart ? null : time - this.tailStart);
   }
 
   addCarpet() {

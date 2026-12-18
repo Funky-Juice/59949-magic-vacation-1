@@ -59,6 +59,8 @@ export default class Suitcase extends Group {
     this.appearRequested = false;
     this.appearStartedAt = null;
     this.appearDone = false;
+    // Конец падения, не сжатия. Хвост стартует от этого касания.
+    this.touchedFloor = false;
 
     fall.visible = false;
     fall.add(squash);
@@ -118,12 +120,20 @@ export default class Suitcase extends Group {
     return this.appearStartedAt !== null && !this.appearDone;
   }
 
+  hasTouchedFloor() {
+    return this.touchedFloor;
+  }
+
   updateAppear(now) {
     if (!this.isAppearing()) {
       return;
     }
 
     const elapsed = now - this.appearStartedAt;
+
+    if (!this.touchedFloor && elapsed >= FALL_DURATION) {
+      this.touchedFloor = true;
+    }
 
     if (elapsed >= APPEAR_DURATION) {
       this.fall.position.y = 0;
