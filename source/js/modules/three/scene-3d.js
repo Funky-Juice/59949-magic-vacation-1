@@ -203,6 +203,11 @@ export default class Scene3D {
   }
 
   invalidate(now) {
+    this.updateKeyhole(now);
+    this.updateSuitcase(now);
+  }
+
+  updateKeyhole(now) {
     if (this.keyholeShownAt === null) {
       if (!this.keyhole.visible || !this.keyholeAssembled) {
         return;
@@ -219,6 +224,14 @@ export default class Scene3D {
     }
 
     this.keyhole.update(elapsed);
+  }
+
+  updateSuitcase(now) {
+    if (!this.rooms.suitcase.isAppearing()) {
+      return;
+    }
+
+    this.rooms.suitcase.updateAppear(now);
   }
 
   updateSize() {
@@ -265,6 +278,7 @@ export default class Scene3D {
     this.camera.lookAt(0, STORY_CAMERA_Y - STORY_CAMERA_Z * Math.tan(STORY_PITCH), 0);
     this.setPointLightReach(POINT_LIGHT_DISTANCE, STORY_SIDE_INTENSITY, STORY_FILL_INTENSITY);
     this.updateLighting();
+    this.rooms.suitcase.requestAppear();
   }
 
   showStoryRoom(index) {
