@@ -32,7 +32,16 @@ export default class RoomFour extends Room {
   }
 
   addSonya() {
-    this.addObject(new Sonya());
+    this.sonya = new Sonya();
+    this.addObject(this.sonya);
+  }
+
+  updateIdle(time) {
+    if (!this.sonya) {
+      return;
+    }
+
+    this.sonya.updateIdle(time);
   }
 
   addCarpet() {
