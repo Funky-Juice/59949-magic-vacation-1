@@ -20,9 +20,18 @@ export default class RoomsScene extends Group {
   }
 
   addRooms() {
-    [new RoomOne(), new RoomTwo(), new RoomThree(), new RoomFour()].forEach((room, index) => {
+    this.rooms = [new RoomOne(), new RoomTwo(), new RoomThree(), new RoomFour()];
+    this.rooms.forEach((room, index) => {
       room.rotation.y = index * QUARTER_TURN;
       this.add(room);
+    });
+  }
+
+  updateIdle(time) {
+    this.rooms.forEach((room) => {
+      if (typeof room.updateIdle === `function`) {
+        room.updateIdle(time);
+      }
     });
   }
 

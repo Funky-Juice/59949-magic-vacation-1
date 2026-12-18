@@ -65,6 +65,8 @@ export default class Scene3D {
     this.screenName = `top`;
     this.keyholeShownAt = null;
     this.keyholeAssembled = false;
+    this.storyIdleTime = 0;
+    this.storyIdleStamp = null;
 
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
@@ -181,6 +183,7 @@ export default class Scene3D {
 
   stop() {
     this.running = false;
+    this.storyIdleStamp = null;
 
     if (this.frameId !== null) {
       window.cancelAnimationFrame(this.frameId);
@@ -205,6 +208,21 @@ export default class Scene3D {
   invalidate(now) {
     this.updateKeyhole(now);
     this.updateSuitcase(now);
+    this.updateStoryIdle(now);
+  }
+
+  updateStoryIdle(now) {
+    if (!this.rooms.visible) {
+      this.storyIdleStamp = null;
+      return;
+    }
+
+    if (this.storyIdleStamp !== null) {
+      this.storyIdleTime += now - this.storyIdleStamp;
+    }
+
+    this.storyIdleStamp = now;
+    this.rooms.updateIdle(this.storyIdleTime);
   }
 
   updateKeyhole(now) {
