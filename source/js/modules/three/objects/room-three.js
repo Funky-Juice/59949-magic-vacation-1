@@ -28,7 +28,16 @@ export default class RoomThree extends Room {
   }
 
   addCompass() {
-    this.addObject(new Compass());
+    this.compass = new Compass();
+    this.addObject(this.compass);
+  }
+
+  updateIdle(time) {
+    if (!this.compass) {
+      return;
+    }
+
+    this.compass.updateIdle(time);
   }
 
   addSnowman() {
