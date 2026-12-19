@@ -8,7 +8,7 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import CameraRig, {getKeyholePose, KEYHOLE_DEPTH, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
+import CameraRig, {getKeyholePose, getRoomPose, KEYHOLE_DEPTH, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
 import KeyholeCover, {COVER_Z} from './objects/keyhole-cover';
 import KeyholeScene from './objects/keyhole-scene';
 import RoomsScene, {OPENING_YAW} from './objects/rooms-scene';
@@ -65,6 +65,7 @@ export default class Scene3D {
     this.keyholeCover = null;
     this.coverDepth = null;
     this.roomLightsOn = null;
+    this.sceneReady = false;
     this.shadowsEnabled = null;
     this.screenName = `top`;
     this.storyRoom = 0;
@@ -377,12 +378,21 @@ export default class Scene3D {
   }
 
   showRooms() {
+    const fromTop = this.screenName === `top`;
+    const snapOnReload = !this.sceneReady;
+
     this.screenName = `story`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
     this.updateLighting();
     this.suitcase.requestAppear();
-    this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+
+    if (snapOnReload) {
+      this.rig.setPose(getRoomPose(this.storyRoom, this.isPortrait));
+    } else if (fromTop) {
+      this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+    }
+
     this.updatePointLights();
     this.updateKeyholeCover();
   }
@@ -406,6 +416,7 @@ export default class Scene3D {
     const screenName = evt.detail.screenName;
 
     if (!SCENE_SCREENS.includes(screenName)) {
+      this.sceneReady = true;
       this.stop();
       return;
     }
@@ -416,6 +427,7 @@ export default class Scene3D {
       this.showKeyhole();
     }
 
+    this.sceneReady = true;
     this.start();
   }
 }
