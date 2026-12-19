@@ -43,12 +43,10 @@ export default class RoomsScene extends Group {
   showRoom(index) {
     const roomIndex = ((index % 4) + 4) % 4;
 
-    this.rotation.y = OPENING_YAW - roomIndex * QUARTER_TURN;
-    // Круг чемодана держится у левой стены той комнаты, что сейчас перед камерой.
-    this.suitcase.rotation.y = roomIndex * QUARTER_TURN;
-
     if (roomIndex === 1) {
       this.rooms[1].markShown();
     }
+
+    return roomIndex;
   }
 }

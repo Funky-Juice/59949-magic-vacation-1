@@ -8,17 +8,15 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
+import CameraRig, {getKeyholePose, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
 import KeyholeScene from './objects/keyhole-scene';
 import RoomsScene from './objects/rooms-scene';
 import {areLightsEnabled, areStoryShadowsEnabled, setMeshShadows, setShadowsActive} from './shadows';
 
 const FOV = 35;
 const NEAR = 0.1;
-const FAR = 5000;
-const CAMERA_Z = 1405;
-const STORY_CAMERA_Y = 800;
-const STORY_CAMERA_Z = 2550;
-const STORY_PITCH = (15 * Math.PI) / 180;
+// Камера на «Начале» стоит около 3270 + 1405, комнаты уходят дальше скважины.
+const FAR = 10000;
 const CLEAR_COLOR = 0x5f458c;
 const LIGHT_DISTANCE = 750;
 const LIGHT_PITCH = (15 * Math.PI) / 180;
@@ -63,6 +61,8 @@ export default class Scene3D {
     this.lights = null;
     this.shadowsEnabled = null;
     this.screenName = `top`;
+    this.storyRoom = 0;
+    this.isPortrait = window.innerHeight > window.innerWidth;
     this.keyholeShownAt = null;
     this.keyholeAssembled = false;
     this.storyIdleTime = 0;
@@ -89,15 +89,17 @@ export default class Scene3D {
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
+    this.rig = new CameraRig();
     this.keyhole = new KeyholeScene();
     this.rooms = new RoomsScene();
-    this.rooms.visible = false;
+    this.keyhole.position.set(0, KEYHOLE_Y, KEYHOLE_Z);
     activeScene = this;
 
     this.scene.add(this.keyhole);
     this.scene.add(this.rooms);
-    this.camera.add(this.createLightGroup());
-    this.scene.add(this.camera);
+    this.rig.attachCamera(this.camera);
+    this.rig.attachLights(this.createLightGroup());
+    this.scene.add(this.rig);
     this.showKeyhole();
     this.updateSize();
     this.waitForKeyhole();
@@ -206,9 +208,18 @@ export default class Scene3D {
   }
 
   invalidate(now) {
+    this.updateRig(now);
     this.updateKeyhole(now);
     this.updateSuitcase(now);
     this.updateStoryIdle(now);
+  }
+
+  updateRig(now) {
+    if (!this.rig.moving) {
+      return;
+    }
+
+    this.rig.update(now);
   }
 
   updateStoryIdle(now) {
@@ -269,6 +280,11 @@ export default class Scene3D {
   onResize() {
     this.updateSize();
     this.updateLighting();
+    this.isPortrait = window.innerHeight > window.innerWidth;
+
+    if (this.screenName === `story`) {
+      this.rig.snapRoomPose(this.storyRoom, this.isPortrait);
+    }
   }
 
   setPointLightReach(distance, sideIntensity, fillIntensity) {
@@ -279,28 +295,45 @@ export default class Scene3D {
   }
 
   showKeyhole() {
+    const fromStory = this.screenName === `story`;
+
     this.screenName = `top`;
     this.keyhole.visible = true;
-    this.rooms.visible = false;
-    this.camera.position.set(0, 0, CAMERA_Z);
-    this.camera.lookAt(0, 0, 0);
+    this.rooms.visible = true;
     this.setPointLightReach(POINT_LIGHT_DISTANCE, KEYHOLE_SIDE_INTENSITY, KEYHOLE_FILL_INTENSITY);
     this.updateLighting();
+
+    if (fromStory) {
+      this.rig.flyToKeyhole(performance.now());
+      return;
+    }
+
+    this.rig.setPose(getKeyholePose());
   }
 
   showRooms() {
     this.screenName = `story`;
-    this.keyhole.visible = false;
+    this.keyhole.visible = true;
     this.rooms.visible = true;
-    this.camera.position.set(0, STORY_CAMERA_Y, STORY_CAMERA_Z);
-    this.camera.lookAt(0, STORY_CAMERA_Y - STORY_CAMERA_Z * Math.tan(STORY_PITCH), 0);
     this.setPointLightReach(POINT_LIGHT_DISTANCE, STORY_SIDE_INTENSITY, STORY_FILL_INTENSITY);
     this.updateLighting();
     this.rooms.suitcase.requestAppear();
+    this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
   }
 
   showStoryRoom(index) {
-    this.rooms.showRoom(index);
+    this.storyRoom = this.rooms.showRoom(index);
+
+    if (this.screenName !== `story`) {
+      return;
+    }
+
+    if (this.rig.moving) {
+      this.rig.snapRoomPose(this.storyRoom, this.isPortrait);
+      return;
+    }
+
+    this.rig.orbitToRoom(this.storyRoom, this.isPortrait, performance.now());
   }
 
   onScreenChanged(evt) {
