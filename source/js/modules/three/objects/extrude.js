@@ -4,7 +4,6 @@ import {
   Group,
   Mesh,
   MeshLambertMaterial,
-  PlaneGeometry,
 } from 'three';
 import {createMaterial} from '../materials';
 import {setMeshShadows} from '../shadows';
@@ -12,8 +11,6 @@ import {setMeshShadows} from '../shadows';
 const BEVEL_SEGMENTS = 4;
 const CURVE_SEGMENTS = 12;
 const POINT_DIVISIONS = 48;
-// Дальше задней грани: на текущей камере ближе плоскость сливается с пластиной.
-const COVER_GAP = 24;
 
 const measureItems = (items) => {
   let minX = Infinity;
@@ -81,29 +78,6 @@ const anchorPoint = (settings, items, bounds) => {
   return settings.anchor;
 };
 
-const createCover = (extrude, settings, bounds) => {
-  const width = (bounds.maxX - bounds.minX) * extrude.svgScale;
-  const center = extrude.svgPointOnFront(
-      (bounds.minX + bounds.maxX) / 2,
-      (bounds.minY + bounds.maxY) / 2
-  );
-  const cover = new Mesh(
-      new PlaneGeometry(width, settings.height),
-      createMaterial(`basic`, settings.coverColor, {side: DoubleSide})
-  );
-
-  cover.name = `cover`;
-  // Плоскость смотрит в камеру, и блик Basic заливает всё отверстие белым.
-  cover.material.specular.setHex(0x000000);
-  cover.position.set(
-      center.x,
-      center.y,
-      extrude.frontZ - (settings.depth + settings.bevelThickness * 2 + COVER_GAP)
-  );
-
-  return cover;
-};
-
 export default class Extrude extends Group {
   constructor(name, settings, shapesByName) {
     super();
@@ -148,10 +122,6 @@ export default class Extrude extends Group {
 
       this.add(new Mesh(geometry, painted || materialFromSvg(materials, color)));
     });
-
-    if (settings.coverColor) {
-      this.add(createCover(this, settings, bounds));
-    }
 
     setMeshShadows(this);
   }

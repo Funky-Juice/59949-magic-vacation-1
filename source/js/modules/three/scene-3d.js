@@ -8,7 +8,8 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import CameraRig, {getKeyholePose, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
+import CameraRig, {getKeyholePose, KEYHOLE_DEPTH, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
+import KeyholeCover, {COVER_Z} from './objects/keyhole-cover';
 import KeyholeScene from './objects/keyhole-scene';
 import RoomsScene, {OPENING_YAW} from './objects/rooms-scene';
 import Suitcase from './objects/suitcase';
@@ -29,6 +30,8 @@ const SHADOW_BIAS = -0.02;
 const POINT_LIGHT_DISTANCE = 4500;
 const STORY_SIDE_INTENSITY = 0.3;
 const STORY_FILL_INTENSITY = 0.45;
+// Запас, чтобы край кадра не открыл крест комнат из-за округления.
+const COVER_FRAME_MARGIN = 1.08;
 
 const enablePointShadow = (light) => {
   light.castShadow = true;
@@ -59,6 +62,8 @@ export default class Scene3D {
     this.frameId = null;
     this.lights = null;
     this.suitcase = null;
+    this.keyholeCover = null;
+    this.coverDepth = null;
     this.roomLightsOn = null;
     this.shadowsEnabled = null;
     this.screenName = `top`;
@@ -92,6 +97,7 @@ export default class Scene3D {
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
     this.rig = new CameraRig();
     this.keyhole = new KeyholeScene();
+    this.keyholeCover = new KeyholeCover();
     this.rooms = new RoomsScene();
     this.suitcase = new Suitcase();
     // Крест комнат повёрнут на −45°, иначе чемодан окажется не в комнате 1.
@@ -101,6 +107,7 @@ export default class Scene3D {
     activeScene = this;
 
     this.scene.add(this.keyhole);
+    this.scene.add(this.keyholeCover);
     this.scene.add(this.rooms);
     this.rig.attachCamera(this.camera);
     this.rig.attachLights(this.createLightGroup());
@@ -108,6 +115,7 @@ export default class Scene3D {
     this.scene.add(this.rig);
     this.showKeyhole();
     this.updateSize();
+    this.updateKeyholeCover();
     this.waitForKeyhole();
 
     window.addEventListener(`resize`, this.onResize);
@@ -217,6 +225,7 @@ export default class Scene3D {
   invalidate(now) {
     this.updateRig(now);
     this.updatePointLights();
+    this.updateKeyholeCover();
     this.updateKeyhole(now);
     this.updateSuitcase(now);
     this.updateStoryIdle(now);
@@ -293,6 +302,34 @@ export default class Scene3D {
     this.fillLight.visible = lightsOn;
   }
 
+  updateKeyholeCover() {
+    if (!this.keyholeCover || !this.rig) {
+      return;
+    }
+
+    const depth = this.rig.pose.depth;
+
+    if (depth === this.coverDepth) {
+      return;
+    }
+
+    this.coverDepth = depth;
+    // На «Начале» плоскость закрывает комнаты, к касанию уже прозрачна.
+    this.keyholeCover.setOpacity((depth - COVER_Z) / (KEYHOLE_DEPTH - COVER_Z));
+  }
+
+  updateCoverSize() {
+    if (!this.keyholeCover || !this.camera) {
+      return;
+    }
+
+    const distance = KEYHOLE_DEPTH - COVER_Z;
+    const frameHeight = 2 * Math.tan((FOV * Math.PI) / 360) * distance * COVER_FRAME_MARGIN;
+    const frameWidth = frameHeight * this.camera.aspect;
+
+    this.keyholeCover.setSize(frameWidth, frameHeight);
+  }
+
   updateSize() {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
@@ -305,6 +342,7 @@ export default class Scene3D {
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.updateCoverSize();
   }
 
   onResize() {
@@ -329,11 +367,13 @@ export default class Scene3D {
       this.suitcase.cancelPendingAppear();
       this.rig.flyToKeyhole(performance.now());
       this.updatePointLights();
+      this.updateKeyholeCover();
       return;
     }
 
     this.rig.setPose(getKeyholePose());
     this.updatePointLights();
+    this.updateKeyholeCover();
   }
 
   showRooms() {
@@ -344,6 +384,7 @@ export default class Scene3D {
     this.suitcase.requestAppear();
     this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
     this.updatePointLights();
+    this.updateKeyholeCover();
   }
 
   showStoryRoom(index) {

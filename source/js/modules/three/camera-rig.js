@@ -24,7 +24,7 @@ const roomHeight = (isPortrait) => {
 };
 
 export const KEYHOLE_Y = roomHeight(false) - KEYHOLE_DROP;
-const KEYHOLE_DEPTH = KEYHOLE_Z + KEYHOLE_DISTANCE;
+export const KEYHOLE_DEPTH = KEYHOLE_Z + KEYHOLE_DISTANCE;
 // Запас за пластиной и закрывающей плоскостью: камера уже прошла отверстие.
 const INSIDE_DEPTH = KEYHOLE_Z - 160;
 const KEYHOLE_FLIGHT_MS = 1500;

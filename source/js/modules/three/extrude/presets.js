@@ -8,11 +8,10 @@ const sizeFromTable = (relativeHeight, relativeThickness, relativeCap, realHeigh
   };
 };
 
-const painted = (reflection, color, size, coverColor) => ({
+const painted = (reflection, color, size) => ({
   ...size,
   reflection,
   color,
-  coverColor,
 });
 
 export const EXTRUDE_PRESETS = {
@@ -25,7 +24,7 @@ export const EXTRUDE_PRESETS = {
   leafShort: {name: `leaf`, ...painted(`basic`, `Green`, sizeFromTable(108, 3, 3))},
   keyhole: {
     name: `keyhole`,
-    ...painted(`soft`, `DarkPurple`, sizeFromTable(2000, 20, 2), `Purple`),
+    ...painted(`soft`, `DarkPurple`, sizeFromTable(2000, 20, 2)),
     // Центр артборда оказывается на передней грани, в нуле группы.
     anchor: `artboard`,
   },
