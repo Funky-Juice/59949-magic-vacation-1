@@ -3,8 +3,8 @@ import {easeOutCubic} from '../easing';
 import {loadShapes} from '../extrude/load-shapes';
 import {EXTRUDE_PRESETS} from '../extrude/presets';
 import {loadModel} from '../load-model';
-import {createMaterial} from '../materials';
 import Extrude from './extrude';
+import KeyholeAirplane from './keyhole-airplane';
 import KeyholeSuitcase from './keyhole-suitcase';
 import Saturn from './saturn';
 
@@ -19,9 +19,8 @@ const toRadians = (degrees) => (degrees * Math.PI) / 180;
 
 // Позиция — центр силуэта. Больший Z ближе к камере: фламинго и арбуз впереди, вопрос у стены.
 // Углы Extrude свои: форма уже перевёрнута по Y, эйлеры референса сюда не подходят.
-// yaw и pitch — градусы поверх rotation. Плюс yaw — против часовой вокруг мировой Y.
-// Плюс pitch (rotateX) опускает нос самолёта в глубину, от камеры.
-// Крутить: yaw снежинки, pitch самолёта. Поза чемодана — в keyhole-suitcase.js.
+// yaw — градусы поверх rotation. Плюс yaw — против часовой вокруг мировой Y.
+// Крутить: yaw снежинки. Поза чемодана — в keyhole-suitcase.js, самолёта — в keyhole-airplane.js.
 // flyRotation — стартовый поворот группы вылета; к финалу группа приходит в нуль.
 const EXTRUDES = [
   {preset: `keyhole`},
@@ -61,18 +60,6 @@ const EXTRUDES = [
 ];
 
 const MODELS = [
-  {
-    name: `airplane`,
-    type: `obj`,
-    file: `airplane.obj`,
-    scale: 1,
-    position: [240, 110, 75],
-    rotation: [toRadians(90), toRadians(150), toRadians(-30)],
-    pitch: 20,
-    flyRotation: [-0.4, 0.25, 0.5],
-    swayAmplitude: 4,
-    swayPeriod: 3500,
-  },
   {
     name: `watermelon`,
     type: `gltf`,
@@ -123,12 +110,15 @@ export default class KeyholeScene extends Group {
     this.flyRigs = [];
     this.elapsed = null;
     this.suitcase = new KeyholeSuitcase();
+    this.airplane = new KeyholeAirplane();
     this.add(this.suitcase);
+    this.add(this.airplane);
     this.addSaturn();
     this.ready = Promise.all([
       this.loadExtrudes(),
       this.loadModels(),
       this.suitcase.whenReady(),
+      this.airplane.whenReady(),
     ]);
   }
 
@@ -178,6 +168,7 @@ export default class KeyholeScene extends Group {
       this.applyRig(rig, elapsed);
     });
     this.suitcase.update(elapsed);
+    this.airplane.update(elapsed);
   }
 
   applyRig(rig, elapsed) {
@@ -264,14 +255,10 @@ export default class KeyholeScene extends Group {
   }
 
   loadModels() {
-    return Promise.all(MODELS.map((item) => {
-      const material = item.name === `airplane` ? createMaterial(`basic`, `White`) : null;
-
-      return loadModel(item.type, `${MODEL_ROOT}/${item.file}`, material).then((object) => {
-        object.name = item.name;
-        centerOn(object, item.scale, item.rotation, [0, 0, 0], item.yaw, item.pitch);
-        this.addFlyRig(object, item);
-      });
-    }));
+    return Promise.all(MODELS.map((item) => loadModel(item.type, `${MODEL_ROOT}/${item.file}`).then((object) => {
+      object.name = item.name;
+      centerOn(object, item.scale, item.rotation, [0, 0, 0], item.yaw, item.pitch);
+      this.addFlyRig(object, item);
+    })));
   }
 }
