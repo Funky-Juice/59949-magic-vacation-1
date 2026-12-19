@@ -27,8 +27,6 @@ const SHADOW_BIAS = -0.02;
 // Three.js подставляет distance в far теневой камеры. При 975 комнаты оказываются
 // за картой, и у Lambert это обнуляет в том числе направленный свет.
 const POINT_LIGHT_DISTANCE = 4500;
-const KEYHOLE_SIDE_INTENSITY = 0.6;
-const KEYHOLE_FILL_INTENSITY = 0.95;
 const STORY_SIDE_INTENSITY = 0.3;
 const STORY_FILL_INTENSITY = 0.45;
 
@@ -61,6 +59,7 @@ export default class Scene3D {
     this.frameId = null;
     this.lights = null;
     this.suitcase = null;
+    this.roomLightsOn = null;
     this.shadowsEnabled = null;
     this.screenName = `top`;
     this.storyRoom = 0;
@@ -136,11 +135,11 @@ export default class Scene3D {
     keyTarget.position.set(0, -Math.tan(LIGHT_PITCH) * LIGHT_DISTANCE, -LIGHT_DISTANCE);
     keyLight.target = keyTarget;
 
-    const sideLight = new PointLight(0xf6f2ff, KEYHOLE_SIDE_INTENSITY, POINT_LIGHT_DISTANCE, 2);
+    const sideLight = new PointLight(0xf6f2ff, STORY_SIDE_INTENSITY, POINT_LIGHT_DISTANCE, 2);
     sideLight.position.set(-785, -350, -710);
     enablePointShadow(sideLight);
 
-    const fillLight = new PointLight(0xf5feff, KEYHOLE_FILL_INTENSITY, POINT_LIGHT_DISTANCE, 2);
+    const fillLight = new PointLight(0xf5feff, STORY_FILL_INTENSITY, POINT_LIGHT_DISTANCE, 2);
     fillLight.position.set(730, 800, -985);
     enablePointShadow(fillLight);
 
@@ -149,6 +148,7 @@ export default class Scene3D {
     lights.add(keyLight, keyTarget, sideLight, fillLight);
     this.lights = lights;
     this.updateLighting();
+    this.updatePointLights();
 
     return lights;
   }
@@ -216,6 +216,7 @@ export default class Scene3D {
 
   invalidate(now) {
     this.updateRig(now);
+    this.updatePointLights();
     this.updateKeyhole(now);
     this.updateSuitcase(now);
     this.updateStoryIdle(now);
@@ -275,6 +276,23 @@ export default class Scene3D {
     this.suitcase.updateAppear(now);
   }
 
+  updatePointLights() {
+    if (!this.sideLight || !this.fillLight || !this.rig) {
+      return;
+    }
+
+    // За пластиной камера уже в комнатах: точечные едут с cameraNull.
+    const lightsOn = this.rig.pose.depth < KEYHOLE_Z;
+
+    if (lightsOn === this.roomLightsOn) {
+      return;
+    }
+
+    this.roomLightsOn = lightsOn;
+    this.sideLight.visible = lightsOn;
+    this.fillLight.visible = lightsOn;
+  }
+
   updateSize() {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
@@ -299,39 +317,33 @@ export default class Scene3D {
     }
   }
 
-  setPointLightReach(distance, sideIntensity, fillIntensity) {
-    this.sideLight.distance = distance;
-    this.sideLight.intensity = sideIntensity;
-    this.fillLight.distance = distance;
-    this.fillLight.intensity = fillIntensity;
-  }
-
   showKeyhole() {
     const fromStory = this.screenName === `story`;
 
     this.screenName = `top`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
-    this.setPointLightReach(POINT_LIGHT_DISTANCE, KEYHOLE_SIDE_INTENSITY, KEYHOLE_FILL_INTENSITY);
     this.updateLighting();
 
     if (fromStory) {
       this.suitcase.cancelPendingAppear();
       this.rig.flyToKeyhole(performance.now());
+      this.updatePointLights();
       return;
     }
 
     this.rig.setPose(getKeyholePose());
+    this.updatePointLights();
   }
 
   showRooms() {
     this.screenName = `story`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
-    this.setPointLightReach(POINT_LIGHT_DISTANCE, STORY_SIDE_INTENSITY, STORY_FILL_INTENSITY);
     this.updateLighting();
     this.suitcase.requestAppear();
     this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+    this.updatePointLights();
   }
 
   showStoryRoom(index) {
