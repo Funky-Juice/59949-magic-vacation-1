@@ -1,6 +1,6 @@
 # Модуль 5. WebGL. Шейдеры
 
-Это оглавление законченного модуля 5. Рабочая точка входа — [docs/course/module-6/progress.md](docs/course/module-6/progress.md).
+Это оглавление законченного модуля 5. Рабочая точка входа — [docs/course/module-7/progress.md](docs/course/module-7/progress.md).
 
 Точка входа между сессиями. Учебник сюда не пересказывается.
 
