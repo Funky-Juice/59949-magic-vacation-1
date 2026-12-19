@@ -30,6 +30,24 @@ const INSIDE_DEPTH = KEYHOLE_Z - 160;
 const KEYHOLE_FLIGHT_MS = 1500;
 const ROOM_FLIGHT_MS = 1200;
 const POSE_EPSILON = 0.001;
+const PITCH_LIMIT = 4 * DEGREE;
+const AROUND_LIMIT = 4 * DEGREE;
+const PITCH_FOLLOW = 10;
+const PITCH_EPSILON = 0.00001;
+const PITCH_DEPTH_MIN = 1;
+
+const followAngle = (current, target, dt) => {
+  const delta = target - current;
+
+  if (Math.abs(delta) <= PITCH_EPSILON) {
+    return target;
+  }
+
+  const blend = dt > 0 ? 1 - Math.exp(-PITCH_FOLLOW * dt) : 0;
+  const next = current + delta * blend;
+
+  return Math.abs(target - next) <= PITCH_EPSILON ? target : next;
+};
 
 const mix = (from, to, progress) => from + (to - from) * progress;
 
@@ -75,24 +93,40 @@ export default class CameraRig extends Group {
     this.rotationAxis = new Group();
     this.depthTrack = new Group();
     this.tiltAxis = new Group();
+    this.aroundAxis = new Group();
+    this.pitchAxis = new Group();
     this.cameraNull = new Group();
 
     this.rotationAxis.name = `rotationAxis`;
     this.depthTrack.name = `depthTrack`;
     this.tiltAxis.name = `tiltAxis`;
+    this.aroundAxis.name = `aroundAxis`;
+    this.pitchAxis.name = `pitchAxis`;
     this.cameraNull.name = `cameraNull`;
 
     this.add(this.rotationAxis);
     this.rotationAxis.add(this.depthTrack);
     this.depthTrack.add(this.tiltAxis);
-    this.tiltAxis.add(this.cameraNull);
+    this.tiltAxis.add(this.aroundAxis);
+    this.aroundAxis.add(this.pitchAxis);
+    this.pitchAxis.add(this.cameraNull);
 
     this.pose = getKeyholePose();
     this.angleChanged = true;
     this.depthChanged = true;
     this.heightChanged = true;
     this.tiltChanged = true;
+    this.pitchChanged = true;
+    this.aroundChanged = true;
+    this.pitchDepthChanged = true;
     this.flight = null;
+    this.lookY = ROOM_LOOK_Y;
+    this.pitchAngle = 0;
+    this.pitchTarget = 0;
+    this.aroundAngle = 0;
+    this.aroundTarget = 0;
+    this.pitchDepth = KEYHOLE_DISTANCE;
+    this.pitchStamp = null;
     this.invalidate();
   }
 
@@ -133,6 +167,8 @@ export default class CameraRig extends Group {
   flyToRoom(roomIndex, isPortrait, now) {
     const waypoints = [];
 
+    this.setPortrait(isPortrait);
+
     if (this.pose.depth > KEYHOLE_Z) {
       waypoints.push(getInsidePose());
     }
@@ -142,6 +178,7 @@ export default class CameraRig extends Group {
   }
 
   orbitToRoom(roomIndex, isPortrait, now) {
+    this.setPortrait(isPortrait);
     this.startFlight(
         [getRoomPose(roomIndex, isPortrait)],
         ROOM_FLIGHT_MS,
@@ -150,6 +187,8 @@ export default class CameraRig extends Group {
   }
 
   snapRoomPose(roomIndex, isPortrait) {
+    this.setPortrait(isPortrait);
+
     if (this.flight) {
       this.flight.points[this.flight.points.length - 1] = getRoomPose(
           roomIndex,
@@ -159,6 +198,96 @@ export default class CameraRig extends Group {
     }
 
     this.setPose(getRoomPose(roomIndex, isPortrait));
+  }
+
+  setPortrait(isPortrait) {
+    this.lookY = isPortrait ? PORTRAIT_LOOK_Y : ROOM_LOOK_Y;
+  }
+
+  setLookFromCursor(clientX, clientY, viewportWidth, viewportHeight) {
+    if (viewportHeight) {
+      this.pitchTarget = ((viewportHeight / 2 - clientY) / viewportHeight) * 2 * PITCH_LIMIT;
+    }
+
+    if (viewportWidth) {
+      this.aroundTarget = ((clientX - viewportWidth / 2) / viewportWidth) * 2 * AROUND_LIMIT;
+    }
+  }
+
+  resetPitchClock() {
+    this.pitchStamp = null;
+  }
+
+  getPitchFade() {
+    if (this.pose.depth < KEYHOLE_Z) {
+      return 1;
+    }
+
+    const fade = (this.pose.depth - KEYHOLE_Z) / KEYHOLE_DISTANCE;
+
+    return Math.min(Math.max(fade, 0), 1);
+  }
+
+  getPitchDepth() {
+    if (this.pose.depth >= KEYHOLE_Z) {
+      return Math.max(
+          Math.hypot(this.pose.height - KEYHOLE_Y, this.pose.depth - KEYHOLE_Z),
+          PITCH_DEPTH_MIN
+      );
+    }
+
+    return Math.max(
+        Math.hypot(this.pose.depth, this.pose.height - this.lookY),
+        PITCH_DEPTH_MIN
+    );
+  }
+
+  getAroundTarget() {
+    if (this.pose.depth < KEYHOLE_Z) {
+      return 0;
+    }
+
+    return this.aroundTarget * this.getPitchFade();
+  }
+
+  updateLook(now) {
+    const nextDepth = this.getPitchDepth();
+
+    if (nextDepth !== this.pitchDepth) {
+      this.pitchDepth = nextDepth;
+      this.pitchDepthChanged = true;
+    }
+
+    const fade = this.getPitchFade();
+    const pitchTarget = this.pitchTarget * fade;
+    const aroundTarget = this.getAroundTarget();
+    let dt = 0;
+
+    if (this.pitchStamp !== null) {
+      dt = Math.max(now - this.pitchStamp, 0) / 1000;
+    }
+
+    this.pitchStamp = now;
+
+    const nextPitch = followAngle(this.pitchAngle, pitchTarget, dt);
+    const nextAround = followAngle(this.aroundAngle, aroundTarget, dt);
+
+    if (nextPitch !== this.pitchAngle) {
+      this.pitchAngle = nextPitch;
+      this.pitchChanged = true;
+    }
+
+    if (nextAround !== this.aroundAngle) {
+      this.aroundAngle = nextAround;
+      this.aroundChanged = true;
+    }
+
+    if (this.pitchChanged || this.aroundChanged || this.pitchDepthChanged) {
+      this.invalidate();
+    }
+
+    return Math.abs(pitchTarget - this.pitchAngle) > PITCH_EPSILON ||
+      Math.abs(aroundTarget - this.aroundAngle) > PITCH_EPSILON;
   }
 
   startFlight(waypoints, duration, now) {
@@ -280,6 +409,19 @@ export default class CameraRig extends Group {
       // Минус: камера смотрит вниз, взгляд остаётся на оси стыковки комнат.
       this.tiltAxis.rotation.x = -this.pose.tilt;
       this.tiltChanged = false;
+    }
+
+    if (this.pitchChanged || this.aroundChanged || this.pitchDepthChanged) {
+      // Камера смотрит в −Z: точка вращения ближе к нулю, cameraNull сдвинут назад.
+      this.aroundAxis.position.z = -this.pitchDepth;
+      this.cameraNull.position.z = this.pitchDepth;
+      // Плюс: курсор вправо уводит камеру вправо вокруг точки взгляда.
+      this.aroundAxis.rotation.y = this.aroundAngle;
+      // Минус: курсор вверх поднимает камеру, взгляд остаётся в точке вращения.
+      this.pitchAxis.rotation.x = -this.pitchAngle;
+      this.pitchChanged = false;
+      this.aroundChanged = false;
+      this.pitchDepthChanged = false;
     }
   }
 }
