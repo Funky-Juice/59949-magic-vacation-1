@@ -80,6 +80,7 @@ export default class Scene3D {
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
     this.onScreenChanged = this.onScreenChanged.bind(this);
+    this.onMouseMove = this.onMouseMove.bind(this);
   }
 
   init() {
@@ -225,12 +226,19 @@ export default class Scene3D {
 
     this.running = true;
     this.container.classList.remove(HIDDEN_CLASS);
+    this.rig.resetPitchClock();
+    window.addEventListener(`mousemove`, this.onMouseMove);
     this.frameId = window.requestAnimationFrame(this.tick);
   }
 
   stop() {
     this.running = false;
     this.storyIdleStamp = null;
+    window.removeEventListener(`mousemove`, this.onMouseMove);
+
+    if (this.rig) {
+      this.rig.resetPitchClock();
+    }
 
     if (this.frameId !== null) {
       window.cancelAnimationFrame(this.frameId);
@@ -262,11 +270,17 @@ export default class Scene3D {
   }
 
   updateRig(now) {
-    if (!this.rig.moving) {
-      return;
-    }
-
     this.rig.update(now);
+    this.rig.updateLook(now);
+  }
+
+  onMouseMove(evt) {
+    this.rig.setLookFromCursor(
+        evt.clientX,
+        evt.clientY,
+        window.innerWidth,
+        window.innerHeight
+    );
   }
 
   updateStoryIdle(now) {
@@ -379,6 +393,7 @@ export default class Scene3D {
     this.updateSize();
     this.updateLighting();
     this.isPortrait = window.innerHeight > window.innerWidth;
+    this.rig.setPortrait(this.isPortrait);
 
     if (this.screenName === `story` && this.sceneAssembled && !this.storyHold) {
       this.rig.snapRoomPose(this.storyRoom, this.isPortrait);
@@ -415,6 +430,7 @@ export default class Scene3D {
     this.screenName = `story`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
+    this.rig.setPortrait(this.isPortrait);
     this.updateLighting();
 
     if (!this.sceneAssembled) {
