@@ -27,9 +27,8 @@ export default class Compass extends Group {
     this.name = `compass`;
     this.arrow = null;
     this.arrowRest = null;
-
     // Узел Compas в glTF уже стоит на льдине справа от снеговика.
-    loadModel(`gltf`, MODEL_PATH).then((model) => {
+    this.ready = loadModel(`gltf`, MODEL_PATH).then((model) => {
       model.name = `compassModel`;
       this.arrow = model.getObjectByName(`ArrowCenter`);
 
@@ -39,6 +38,10 @@ export default class Compass extends Group {
 
       this.add(model);
     });
+  }
+
+  whenReady() {
+    return this.ready;
   }
 
   updateIdle(time) {

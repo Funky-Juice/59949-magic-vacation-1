@@ -60,8 +60,7 @@ export default class Sonya extends Group {
     this.leftHand = null;
     this.rightHandRest = null;
     this.leftHandRest = null;
-
-    loadModel(`gltf`, MODEL_PATH).then((model) => {
+    this.ready = loadModel(`gltf`, MODEL_PATH).then((model) => {
       model.name = `sonyaModel`;
       assignScreenTexture(model);
       this.rightHand = model.getObjectByName(`RightHand`);
@@ -77,6 +76,10 @@ export default class Sonya extends Group {
 
       this.add(model);
     });
+  }
+
+  whenReady() {
+    return this.ready;
   }
 
   updateIdle(time) {

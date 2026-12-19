@@ -33,8 +33,16 @@ export default class RoomOne extends Room {
     this.suitcase = null;
     this.addCarpet();
     this.addChandelier();
-    this.addFlower();
+    this.flowerReady = this.addFlower();
     this.addDog();
+  }
+
+  whenReady() {
+    return Promise.all([
+      super.whenReady(),
+      this.dog.whenReady(),
+      this.flowerReady,
+    ]);
   }
 
   addDog() {
@@ -108,7 +116,7 @@ export default class RoomOne extends Room {
   }
 
   addFlower() {
-    loadShapes().then((shapes) => {
+    return loadShapes().then((shapes) => {
       const flower = new Extrude(`flower`, {
         ...EXTRUDE_PRESETS.flower,
         reflection: `soft`,

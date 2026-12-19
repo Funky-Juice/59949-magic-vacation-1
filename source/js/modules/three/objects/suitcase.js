@@ -69,7 +69,7 @@ export default class Suitcase extends Group {
     placement.add(fall);
     this.add(placement);
 
-    loadModel(`gltf`, MODEL_PATH).then((model) => {
+    this.ready = loadModel(`gltf`, MODEL_PATH).then((model) => {
       const box = new Box3();
 
       model.name = `suitcaseModel`;
@@ -81,6 +81,10 @@ export default class Suitcase extends Group {
       this.assembled = true;
       this.tryStartAppear();
     });
+  }
+
+  whenReady() {
+    return this.ready;
   }
 
   applyScale(scaleY) {

@@ -95,8 +95,7 @@ export default class Dog extends Group {
     this.rotation.y = YAW;
     this.tail = null;
     this.tailRest = null;
-
-    loadModel(`gltf`, MODEL_PATH).then((model) => {
+    this.ready = loadModel(`gltf`, MODEL_PATH).then((model) => {
       model.name = `dogModel`;
       restOnFloor(model);
       this.tail = model.getObjectByName(`Tail`);
@@ -107,6 +106,10 @@ export default class Dog extends Group {
 
       this.add(model);
     });
+  }
+
+  whenReady() {
+    return this.ready;
   }
 
   updateIdle(time) {

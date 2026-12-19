@@ -37,6 +37,10 @@ export default class RoomsScene extends Group {
     this.rooms[0].bindSuitcase(suitcase);
   }
 
+  whenReady() {
+    return Promise.all(this.rooms.map((room) => room.whenReady()));
+  }
+
   showRoom(index) {
     const roomIndex = ((index % 4) + 4) % 4;
 

@@ -81,8 +81,14 @@ export default class Room extends Group {
 
     this.name = `room`;
     this.addFloor(floor.color);
-    this.loadWall(wall.reflection, wall.color);
-    this.loadStatic(staticScene);
+    this.ready = Promise.all([
+      this.loadWall(wall.reflection, wall.color),
+      this.loadStatic(staticScene),
+    ]);
+  }
+
+  whenReady() {
+    return this.ready;
   }
 
   addObject(object) {
@@ -105,7 +111,7 @@ export default class Room extends Group {
   loadWall(reflection, color) {
     const material = createMaterial(reflection, color, {side: DoubleSide});
 
-    loadWallTemplate().then((template) => {
+    return loadWallTemplate().then((template) => {
       const wall = template.clone(true);
 
       wall.name = `wall`;
@@ -123,7 +129,7 @@ export default class Room extends Group {
   }
 
   loadStatic(fileName) {
-    loadModel(`gltf`, `${STATIC_ROOT}/${fileName}`).then((object) => {
+    return loadModel(`gltf`, `${STATIC_ROOT}/${fileName}`).then((object) => {
       object.name = `static`;
       assignMissingMapTexture(object);
       this.placeStatic(object);

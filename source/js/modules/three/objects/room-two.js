@@ -89,7 +89,14 @@ export default class RoomTwo extends Room {
     this.shownAt = null;
     this.addPyramid();
     this.addLantern();
-    this.addLeaves();
+    this.leavesReady = this.addLeaves();
+  }
+
+  whenReady() {
+    return Promise.all([
+      super.whenReady(),
+      this.leavesReady,
+    ]);
   }
 
   markShown() {
@@ -143,7 +150,7 @@ export default class RoomTwo extends Room {
   }
 
   addLeaves() {
-    loadShapes().then((shapes) => {
+    return loadShapes().then((shapes) => {
       LEAVES.forEach((item) => {
         const preset = EXTRUDE_PRESETS[item.preset];
         const sway = new Group();
