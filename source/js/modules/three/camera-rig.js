@@ -110,6 +110,10 @@ export default class CameraRig extends Group {
     this.cameraNull.add(lights);
   }
 
+  attachSuitcase(suitcase) {
+    this.rotationAxis.add(suitcase);
+  }
+
   setPose(pose) {
     this.applyPose(pose);
     this.invalidate();

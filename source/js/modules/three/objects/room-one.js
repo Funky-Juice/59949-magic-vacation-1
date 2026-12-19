@@ -30,6 +30,7 @@ export default class RoomOne extends Room {
 
     this.name = `roomOne`;
     this.tailStart = null;
+    this.suitcase = null;
     this.addCarpet();
     this.addChandelier();
     this.addFlower();
@@ -39,6 +40,10 @@ export default class RoomOne extends Room {
   addDog() {
     this.dog = new Dog();
     this.addObject(this.dog);
+  }
+
+  bindSuitcase(suitcase) {
+    this.suitcase = suitcase;
   }
 
   updateIdle(time) {
@@ -59,7 +64,7 @@ export default class RoomOne extends Room {
       return;
     }
 
-    const suitcase = this.parent && this.parent.suitcase;
+    const suitcase = this.suitcase;
 
     if (!suitcase || !suitcase.hasTouchedFloor()) {
       this.dog.updateIdle(null);

@@ -10,7 +10,8 @@ import {
 } from 'three';
 import CameraRig, {getKeyholePose, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
 import KeyholeScene from './objects/keyhole-scene';
-import RoomsScene from './objects/rooms-scene';
+import RoomsScene, {OPENING_YAW} from './objects/rooms-scene';
+import Suitcase from './objects/suitcase';
 import {areLightsEnabled, areStoryShadowsEnabled, setMeshShadows, setShadowsActive} from './shadows';
 
 const FOV = 35;
@@ -59,6 +60,7 @@ export default class Scene3D {
     this.running = false;
     this.frameId = null;
     this.lights = null;
+    this.suitcase = null;
     this.shadowsEnabled = null;
     this.screenName = `top`;
     this.storyRoom = 0;
@@ -92,6 +94,10 @@ export default class Scene3D {
     this.rig = new CameraRig();
     this.keyhole = new KeyholeScene();
     this.rooms = new RoomsScene();
+    this.suitcase = new Suitcase();
+    // Крест комнат повёрнут на −45°, иначе чемодан окажется не в комнате 1.
+    this.suitcase.rotation.y = OPENING_YAW;
+    this.rooms.bindSuitcase(this.suitcase);
     this.keyhole.position.set(0, KEYHOLE_Y, KEYHOLE_Z);
     activeScene = this;
 
@@ -99,6 +105,7 @@ export default class Scene3D {
     this.scene.add(this.rooms);
     this.rig.attachCamera(this.camera);
     this.rig.attachLights(this.createLightGroup());
+    this.rig.attachSuitcase(this.suitcase);
     this.scene.add(this.rig);
     this.showKeyhole();
     this.updateSize();
@@ -256,16 +263,16 @@ export default class Scene3D {
   }
 
   updateSuitcase(now) {
-    if (!this.rooms.suitcase.isAppearing()) {
+    if (!this.suitcase.isAppearing()) {
       return;
     }
 
-    if (this.rooms.suitcase.appearStartedAt === null) {
-      this.rooms.suitcase.tryStartAppear();
+    if (this.suitcase.appearStartedAt === null) {
+      this.suitcase.tryStartAppear();
       return;
     }
 
-    this.rooms.suitcase.updateAppear(now);
+    this.suitcase.updateAppear(now);
   }
 
   updateSize() {
@@ -309,7 +316,7 @@ export default class Scene3D {
     this.updateLighting();
 
     if (fromStory) {
-      this.rooms.suitcase.cancelPendingAppear();
+      this.suitcase.cancelPendingAppear();
       this.rig.flyToKeyhole(performance.now());
       return;
     }
@@ -323,7 +330,7 @@ export default class Scene3D {
     this.rooms.visible = true;
     this.setPointLightReach(POINT_LIGHT_DISTANCE, STORY_SIDE_INTENSITY, STORY_FILL_INTENSITY);
     this.updateLighting();
-    this.rooms.suitcase.requestAppear();
+    this.suitcase.requestAppear();
     this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
   }
 
