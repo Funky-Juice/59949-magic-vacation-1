@@ -5,6 +5,7 @@ import {EXTRUDE_PRESETS} from '../extrude/presets';
 import {loadModel} from '../load-model';
 import {createMaterial} from '../materials';
 import Extrude from './extrude';
+import KeyholeSuitcase from './keyhole-suitcase';
 import Saturn from './saturn';
 
 const MODEL_ROOT = `3d/module-6/scene-0-objects`;
@@ -20,7 +21,7 @@ const toRadians = (degrees) => (degrees * Math.PI) / 180;
 // Углы Extrude свои: форма уже перевёрнута по Y, эйлеры референса сюда не подходят.
 // yaw и pitch — градусы поверх rotation. Плюс yaw — против часовой вокруг мировой Y.
 // Плюс pitch (rotateX) опускает нос самолёта в глубину, от камеры.
-// Крутить: yaw снежинки и чемодана, position[0] чемодана, pitch самолёта.
+// Крутить: yaw снежинки, pitch самолёта. Поза чемодана — в keyhole-suitcase.js.
 // flyRotation — стартовый поворот группы вылета; к финалу группа приходит в нуль.
 const EXTRUDES = [
   {preset: `keyhole`},
@@ -83,18 +84,6 @@ const MODELS = [
     swayAmplitude: 6.5,
     swayPeriod: 3800,
   },
-  {
-    name: `suitcase`,
-    type: `gltf`,
-    file: `suitcase.gltf`,
-    scale: 0.4,
-    position: [-40, -75, 120],
-    rotation: [toRadians(40), toRadians(-120), toRadians(35)],
-    yaw: -20,
-    flyRotation: [-0.25, 0.4, 0.3],
-    swayAmplitude: 7.5,
-    swayPeriod: 4400,
-  },
 ];
 
 const SATURN_POSE = {
@@ -133,8 +122,14 @@ export default class KeyholeScene extends Group {
     this.name = `keyholeScene`;
     this.flyRigs = [];
     this.elapsed = null;
+    this.suitcase = new KeyholeSuitcase();
+    this.add(this.suitcase);
     this.addSaturn();
-    this.ready = Promise.all([this.loadExtrudes(), this.loadModels()]);
+    this.ready = Promise.all([
+      this.loadExtrudes(),
+      this.loadModels(),
+      this.suitcase.whenReady(),
+    ]);
   }
 
   whenReady() {
@@ -182,6 +177,7 @@ export default class KeyholeScene extends Group {
     this.flyRigs.forEach((rig) => {
       this.applyRig(rig, elapsed);
     });
+    this.suitcase.update(elapsed);
   }
 
   applyRig(rig, elapsed) {
