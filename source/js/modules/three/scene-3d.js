@@ -260,6 +260,11 @@ export default class Scene3D {
       return;
     }
 
+    if (this.rooms.suitcase.appearStartedAt === null) {
+      this.rooms.suitcase.tryStartAppear();
+      return;
+    }
+
     this.rooms.suitcase.updateAppear(now);
   }
 
@@ -304,6 +309,7 @@ export default class Scene3D {
     this.updateLighting();
 
     if (fromStory) {
+      this.rooms.suitcase.cancelPendingAppear();
       this.rig.flyToKeyhole(performance.now());
       return;
     }

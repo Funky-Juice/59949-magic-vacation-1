@@ -15,6 +15,7 @@ const FIRST_STRIPE_YAW = (
 ) * DEGREE;
 
 const DROP_HEIGHT_RATIO = 0.6;
+const APPEAR_DELAY_MS = 800;
 const FALL_DURATION = 400;
 const SQUASH_DURATION = 200;
 const REBOUND_DURATION = 200;
@@ -57,6 +58,7 @@ export default class Suitcase extends Group {
     this.height = 0;
     this.assembled = false;
     this.appearRequested = false;
+    this.appearAt = null;
     this.appearStartedAt = null;
     this.appearDone = false;
     // Конец падения, не сжатия. Хвост стартует от этого касания.
@@ -94,12 +96,24 @@ export default class Suitcase extends Group {
   }
 
   requestAppear() {
-    if (this.appearDone || this.appearStartedAt !== null) {
+    if (this.appearDone || this.appearStartedAt !== null || this.appearRequested) {
       return;
     }
 
     this.appearRequested = true;
+    // Задержка от входа на «Историю»: если модель ещё грузится, падение стартует сразу после этой паузы.
+    this.appearAt = performance.now() + APPEAR_DELAY_MS;
     this.tryStartAppear();
+  }
+
+  cancelPendingAppear() {
+    if (this.appearStartedAt !== null || this.appearDone) {
+      return;
+    }
+
+    this.appearRequested = false;
+    this.appearAt = null;
+    this.resetAppearPose();
   }
 
   tryStartAppear() {
@@ -111,13 +125,17 @@ export default class Suitcase extends Group {
       return;
     }
 
+    if (this.appearAt !== null && performance.now() < this.appearAt) {
+      return;
+    }
+
     this.appearStartedAt = performance.now();
     this.fall.visible = true;
     this.updateAppear(this.appearStartedAt);
   }
 
   isAppearing() {
-    return this.appearStartedAt !== null && !this.appearDone;
+    return this.appearRequested && !this.appearDone;
   }
 
   hasTouchedFloor() {
@@ -125,7 +143,7 @@ export default class Suitcase extends Group {
   }
 
   updateAppear(now) {
-    if (!this.isAppearing()) {
+    if (!this.isAppearing() || this.appearStartedAt === null) {
       return;
     }
 
