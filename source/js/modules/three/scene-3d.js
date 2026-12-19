@@ -66,6 +66,8 @@ export default class Scene3D {
     this.coverDepth = null;
     this.roomLightsOn = null;
     this.sceneReady = false;
+    this.sceneAssembled = false;
+    this.storyHold = false;
     this.shadowsEnabled = null;
     this.screenName = `top`;
     this.storyRoom = 0;
@@ -117,13 +119,13 @@ export default class Scene3D {
     this.showKeyhole();
     this.updateSize();
     this.updateKeyholeCover();
-    this.waitForKeyhole();
+    this.waitForScene();
 
     window.addEventListener(`resize`, this.onResize);
     document.body.addEventListener(`screenChanged`, this.onScreenChanged);
   }
 
-  waitForKeyhole() {
+  waitForScene() {
     this.keyhole.whenReady().then(() => {
       if (!this.renderer) {
         return;
@@ -132,6 +134,33 @@ export default class Scene3D {
       this.renderer.compile(this.scene, this.camera);
       this.keyholeAssembled = true;
     });
+
+    Promise.all([
+      this.keyhole.whenReady(),
+      this.rooms.whenReady(),
+      this.suitcase.whenReady(),
+    ]).then(() => {
+      if (!this.renderer) {
+        return;
+      }
+
+      this.renderer.compile(this.scene, this.camera);
+      this.sceneAssembled = true;
+      this.startHeldStoryFlight();
+    });
+  }
+
+  startHeldStoryFlight() {
+    if (!this.storyHold || this.screenName !== `story` || !this.running) {
+      this.storyHold = false;
+      return;
+    }
+
+    this.storyHold = false;
+    this.suitcase.requestAppear();
+    this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+    this.updatePointLights();
+    this.updateKeyholeCover();
   }
 
   createLightGroup() {
@@ -351,7 +380,7 @@ export default class Scene3D {
     this.updateLighting();
     this.isPortrait = window.innerHeight > window.innerWidth;
 
-    if (this.screenName === `story`) {
+    if (this.screenName === `story` && this.sceneAssembled && !this.storyHold) {
       this.rig.snapRoomPose(this.storyRoom, this.isPortrait);
     }
   }
@@ -359,6 +388,7 @@ export default class Scene3D {
   showKeyhole() {
     const fromStory = this.screenName === `story`;
 
+    this.storyHold = false;
     this.screenName = `top`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
@@ -380,17 +410,30 @@ export default class Scene3D {
   showRooms() {
     const fromTop = this.screenName === `top`;
     const snapOnReload = !this.sceneReady;
+    const waitingAtKeyhole = this.rig.pose.depth >= KEYHOLE_Z;
 
     this.screenName = `story`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
     this.updateLighting();
+
+    if (!this.sceneAssembled) {
+      this.storyHold = true;
+      this.rig.setPose(getKeyholePose());
+      this.updatePointLights();
+      this.updateKeyholeCover();
+      return;
+    }
+
+    this.storyHold = false;
     this.suitcase.requestAppear();
 
     if (snapOnReload) {
       this.rig.setPose(getRoomPose(this.storyRoom, this.isPortrait));
     } else if (fromTop) {
       this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+    } else if (waitingAtKeyhole) {
+      this.rig.setPose(getRoomPose(this.storyRoom, this.isPortrait));
     }
 
     this.updatePointLights();
@@ -400,7 +443,7 @@ export default class Scene3D {
   showStoryRoom(index) {
     this.storyRoom = this.rooms.showRoom(index);
 
-    if (this.screenName !== `story`) {
+    if (this.screenName !== `story` || !this.sceneAssembled || this.storyHold) {
       return;
     }
 
@@ -416,6 +459,7 @@ export default class Scene3D {
     const screenName = evt.detail.screenName;
 
     if (!SCENE_SCREENS.includes(screenName)) {
+      this.storyHold = false;
       this.sceneReady = true;
       this.stop();
       return;
