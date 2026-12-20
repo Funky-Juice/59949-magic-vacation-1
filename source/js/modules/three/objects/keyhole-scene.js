@@ -1,4 +1,5 @@
 import {Box3, Group, Vector3} from 'three';
+import {KEYHOLE_DISTANCE} from '../camera-rig';
 import {easeOutCubic} from '../easing';
 import {loadShapes} from '../extrude/load-shapes';
 import {EXTRUDE_PRESETS} from '../extrude/presets';
@@ -16,6 +17,19 @@ const FLY_START_SCALE = 0;
 const FLY_DURATION = 2000;
 const FULL_TURN = Math.PI * 2;
 const toRadians = (degrees) => (degrees * Math.PI) / 180;
+// Кадр макета 1440×760 при fov 35: на этих пропорциях ландшафтные точки не сжимаются.
+const MOCKUP_ASPECT = 1440 / 760;
+const LANDSCAPE_FOV = 35;
+const DESIGN_FRAME_HEIGHT = 2 * Math.tan((LANDSCAPE_FOV * Math.PI) / 360) * KEYHOLE_DISTANCE;
+const DESIGN_FRAME_WIDTH = DESIGN_FRAME_HEIGHT * MOCKUP_ASPECT;
+
+const fitScale = (frameSize, designSize) => {
+  if (!frameSize || !designSize) {
+    return 1;
+  }
+
+  return Math.min(1, frameSize / designSize);
+};
 
 // Позиция — центр силуэта. Больший Z ближе к камере: фламинго и арбуз впереди, вопрос у стены.
 // Углы Extrude свои: форма уже перевёрнута по Y, эйлеры референса сюда не подходят.
@@ -109,6 +123,9 @@ export default class KeyholeScene extends Group {
     this.name = `keyholeScene`;
     this.flyRigs = [];
     this.elapsed = null;
+    this.layoutScaleX = 1;
+    this.layoutScaleY = 1;
+    this.layoutShiftY = 0;
     this.suitcase = new KeyholeSuitcase();
     this.airplane = new KeyholeAirplane();
     this.add(this.suitcase);
@@ -147,7 +164,8 @@ export default class KeyholeScene extends Group {
       name: item.name,
       flyGroup,
       swayGroup,
-      finalPosition: item.position.slice(),
+      landscapePosition: item.position.slice(),
+      finalPosition: this.layoutPosition(item.position),
       startRotation: startRotation.slice(),
       swayAmplitude: item.swayAmplitude,
       swayPeriod: item.swayPeriod,
@@ -160,6 +178,30 @@ export default class KeyholeScene extends Group {
     if (this.elapsed !== null) {
       this.applyRig(rig, this.elapsed);
     }
+  }
+
+  layout(frameWidth, frameHeight) {
+    this.layoutScaleX = fitScale(frameWidth, DESIGN_FRAME_WIDTH);
+    this.layoutScaleY = fitScale(frameHeight, DESIGN_FRAME_HEIGHT);
+    // Портрет выше: поднимаем группу, чтобы арбуз и вопрос не ушли под нижний текст.
+    this.layoutShiftY = frameHeight > frameWidth ? Math.min(90, frameHeight * 0.08) : 0;
+    this.flyRigs.forEach((rig) => {
+      rig.finalPosition = this.layoutPosition(rig.landscapePosition);
+
+      if (rig.flightDone) {
+        this.placeFlight(rig, 1);
+      }
+    });
+  }
+
+  layoutPosition(position) {
+    const y = position[1] * this.layoutScaleY;
+
+    return [
+      position[0] * this.layoutScaleX,
+      y < 0 ? y + this.layoutShiftY : y,
+      position[2],
+    ];
   }
 
   update(elapsed) {
