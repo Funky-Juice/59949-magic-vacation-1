@@ -4,7 +4,7 @@ import {
   Mesh,
   Vector2,
 } from 'three';
-import {CarpetMaterial, RoadMaterial} from '../materials/striped-surface';
+import {createCarpetMaterial, createRoadMaterial} from '../materials/striped-surface';
 import {setMeshShadows} from '../shadows';
 
 const RADIAL_SEGMENTS = 32;
@@ -53,7 +53,10 @@ export default class LatheSector extends Group {
       writeRadialUv(geometry, innerRadius, width);
     }
 
-    this.add(new Mesh(geometry, material));
+    const mesh = new Mesh(geometry, material);
+
+    this.surface = mesh;
+    this.add(mesh);
     setMeshShadows(this);
   }
 }
@@ -65,26 +68,35 @@ export const createCarpet = (colors) => {
       3,
       CARPET_ANGLE_START * DEGREE,
       (CARPET_ANGLE_END - CARPET_ANGLE_START) * DEGREE,
-      new CarpetMaterial(colors)
+      createCarpetMaterial(colors)
   );
 
   carpet.name = `carpet`;
+  carpet.surface.userData.striped = {
+    kind: `carpet`,
+    options: colors,
+  };
 
   return carpet;
 };
 
 export const createRoad = () => {
+  const options = {markShare: 20 / 200};
   const road = new LatheSector(
       720,
       200,
       3,
       0,
       90 * DEGREE,
-      new RoadMaterial({markShare: 20 / 200}),
+      createRoadMaterial(options),
       true
   );
 
   road.name = `road`;
+  road.surface.userData.striped = {
+    kind: `road`,
+    options,
+  };
 
   return road;
 };

@@ -3,8 +3,11 @@ const STORY_SHADOWS_ENABLED = false;
 
 let shadowsActive = false;
 
-// MatCap для узких экранов — задание 7. Пока свет нужен, иначе Lambert/Phong гаснут.
-const areLightsEnabled = () => true;
+const MOBILE_MAX_WIDTH = 769;
+
+const isNarrowScreen = () => window.innerWidth < MOBILE_MAX_WIDTH;
+
+const areLightsEnabled = () => !isNarrowScreen();
 
 const areStoryShadowsEnabled = () => STORY_SHADOWS_ENABLED && areLightsEnabled();
 
@@ -27,4 +30,10 @@ const setMeshShadows = (object) => {
   });
 };
 
-export {areLightsEnabled, areStoryShadowsEnabled, setMeshShadows, setShadowsActive};
+export {
+  areLightsEnabled,
+  areStoryShadowsEnabled,
+  isNarrowScreen,
+  setMeshShadows,
+  setShadowsActive,
+};

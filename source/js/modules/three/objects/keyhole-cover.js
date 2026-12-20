@@ -20,10 +20,21 @@ export default class KeyholeCover extends Mesh {
     super(new PlaneGeometry(1, 1), material);
 
     this.name = `keyholeCover`;
-    // Плоскость смотрит в камеру, и блик Basic заливает всё отверстие белым.
-    this.material.specular.setHex(0x000000);
     this.position.set(0, KEYHOLE_Y, COVER_Z);
     this.opacityValue = 1;
+    this.restoreAppearance();
+  }
+
+  restoreAppearance() {
+    // Плоскость смотрит в камеру, и блик Basic заливает всё отверстие белым.
+    if (this.material.specular) {
+      this.material.specular.setHex(0x000000);
+    }
+
+    const opacity = this.opacityValue;
+
+    this.opacityValue = -1;
+    this.setOpacity(opacity);
   }
 
   setSize(width, height) {

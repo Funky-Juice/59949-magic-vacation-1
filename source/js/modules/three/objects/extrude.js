@@ -3,9 +3,8 @@ import {
   ExtrudeGeometry,
   Group,
   Mesh,
-  MeshLambertMaterial,
 } from 'three';
-import {createMaterial} from '../materials';
+import {createMaterial, createMaterialFromColor} from '../materials';
 import {setMeshShadows} from '../shadows';
 
 const BEVEL_SEGMENTS = 4;
@@ -40,8 +39,7 @@ const materialFromSvg = (materials, color) => {
   const key = color.getHexString();
 
   if (!materials.has(key)) {
-    materials.set(key, new MeshLambertMaterial({
-      color,
+    materials.set(key, createMaterialFromColor(`soft`, color, {
       side: DoubleSide,
     }));
   }

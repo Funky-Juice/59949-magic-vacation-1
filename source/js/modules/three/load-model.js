@@ -1,5 +1,6 @@
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader';
 import {OBJLoader} from 'three/examples/jsm/loaders/OBJLoader';
+import {applyGltfMaterials} from './materials';
 import {setMeshShadows} from './shadows';
 
 const LOADERS = {
@@ -37,6 +38,8 @@ const loadModel = (type, path, material) => new Promise((resolve, reject) => {
 
         if (material) {
           applyMaterial(object, material);
+        } else if (type === `gltf`) {
+          applyGltfMaterials(object);
         }
 
         setMeshShadows(object);

@@ -47,6 +47,11 @@ const assignScreenTexture = (object) => {
   materials.forEach((material) => {
     material.map = texture;
     material.needsUpdate = true;
+
+    if (material.userData.gltfSource) {
+      material.userData.gltfSource.map = texture;
+      material.userData.gltfSource.needsUpdate = true;
+    }
   });
 };
 
