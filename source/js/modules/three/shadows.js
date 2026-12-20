@@ -1,21 +1,10 @@
-const NARROW_SCREEN_WIDTH = 769;
-const WEAK_DEVICE_MEMORY = 2;
-const WEAK_DEVICE_CORES = 2;
 // Поставить true, чтобы на «Истории» снова строить теневые карты точечных источников.
 const STORY_SHADOWS_ENABLED = false;
 
 let shadowsActive = false;
 
-const isNarrowScreen = () => window.innerWidth < NARROW_SCREEN_WIDTH;
-
-const isWeakDevice = () => {
-  const {deviceMemory, hardwareConcurrency} = navigator;
-
-  return (typeof deviceMemory === `number` && deviceMemory <= WEAK_DEVICE_MEMORY)
-    || (typeof hardwareConcurrency === `number` && hardwareConcurrency <= WEAK_DEVICE_CORES);
-};
-
-const areLightsEnabled = () => !isNarrowScreen() && !isWeakDevice();
+// MatCap для узких экранов — задание 7. Пока свет нужен, иначе Lambert/Phong гаснут.
+const areLightsEnabled = () => true;
 
 const areStoryShadowsEnabled = () => STORY_SHADOWS_ENABLED && areLightsEnabled();
 
