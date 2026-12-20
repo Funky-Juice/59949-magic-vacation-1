@@ -5,25 +5,39 @@ const QUARTER_TURN = Math.PI / 2;
 const DEGREE = Math.PI / 180;
 
 export const KEYHOLE_Z = 3270;
-const KEYHOLE_DISTANCE = 1405;
+export const KEYHOLE_DISTANCE = 1405;
 // Горизонтальная дистанция референса: 1750 + 505 * cos(15°) ≈ 2238.
 const ROOM_DISTANCE = 2200;
+// Та же дистанция, что в горизонтали: иначе комната мельчает и поля больше 10%.
+const PORTRAIT_ROOM_DISTANCE = 2200;
 
 const ROOM_LOOK_Y = 130;
 const ROOM_TILT = 15 * DEGREE;
 const PORTRAIT_LOOK_Y = -160;
 const PORTRAIT_TILT = 20 * DEGREE;
+// Плюс yaw: камера смотрит левее, угол комнаты уходит вправо, как в портретном макете.
+const PORTRAIT_YAW = 5 * DEGREE;
 const KEYHOLE_DROP = 250;
 
-const roomTilt = (isPortrait) => (isPortrait ? PORTRAIT_TILT : ROOM_TILT);
+const roomHeight = (lookY, tilt, distance = ROOM_DISTANCE) => lookY + distance * Math.tan(tilt);
 
-const roomHeight = (isPortrait) => {
-  const lookY = isPortrait ? PORTRAIT_LOOK_Y : ROOM_LOOK_Y;
-
-  return lookY + ROOM_DISTANCE * Math.tan(roomTilt(isPortrait));
+export const LANDSCAPE_RIG = {
+  name: `cameraRig`,
+  lookY: ROOM_LOOK_Y,
+  tilt: ROOM_TILT,
+  yaw: 0,
+  roomDistance: ROOM_DISTANCE,
 };
 
-export const KEYHOLE_Y = roomHeight(false) - KEYHOLE_DROP;
+export const PORTRAIT_RIG = {
+  name: `cameraRigPortrait`,
+  lookY: PORTRAIT_LOOK_Y,
+  tilt: PORTRAIT_TILT,
+  yaw: PORTRAIT_YAW,
+  roomDistance: PORTRAIT_ROOM_DISTANCE,
+};
+
+export const KEYHOLE_Y = roomHeight(ROOM_LOOK_Y, ROOM_TILT) - KEYHOLE_DROP;
 export const KEYHOLE_DEPTH = KEYHOLE_Z + KEYHOLE_DISTANCE;
 // Запас за пластиной и закрывающей плоскостью: камера уже прошла отверстие.
 const INSIDE_DEPTH = KEYHOLE_Z - 160;
@@ -56,6 +70,7 @@ const copyPose = (pose) => ({
   depth: pose.depth,
   height: pose.height,
   tilt: pose.tilt,
+  yaw: pose.yaw,
 });
 
 export const getKeyholePose = () => ({
@@ -63,13 +78,7 @@ export const getKeyholePose = () => ({
   depth: KEYHOLE_DEPTH,
   height: KEYHOLE_Y,
   tilt: 0,
-});
-
-export const getRoomPose = (roomIndex, isPortrait) => ({
-  angle: roomIndex * QUARTER_TURN,
-  depth: ROOM_DISTANCE,
-  height: roomHeight(isPortrait),
-  tilt: roomTilt(isPortrait),
+  yaw: 0,
 });
 
 const getInsidePose = () => ({
@@ -77,6 +86,7 @@ const getInsidePose = () => ({
   depth: INSIDE_DEPTH,
   height: KEYHOLE_Y,
   tilt: 0,
+  yaw: 0,
 });
 
 const poseDistance = (from, to) => Math.hypot(
@@ -86,10 +96,14 @@ const poseDistance = (from, to) => Math.hypot(
 );
 
 export default class CameraRig extends Group {
-  constructor() {
+  constructor(config = LANDSCAPE_RIG) {
     super();
 
-    this.name = `cameraRig`;
+    this.name = config.name;
+    this.lookY = config.lookY;
+    this.roomTilt = config.tilt;
+    this.roomYaw = config.yaw;
+    this.roomDistance = config.roomDistance;
     this.rotationAxis = new Group();
     this.depthTrack = new Group();
     this.tiltAxis = new Group();
@@ -116,11 +130,11 @@ export default class CameraRig extends Group {
     this.depthChanged = true;
     this.heightChanged = true;
     this.tiltChanged = true;
+    this.yawChanged = true;
     this.pitchChanged = true;
     this.aroundChanged = true;
     this.pitchDepthChanged = true;
     this.flight = null;
-    this.lookY = ROOM_LOOK_Y;
     this.pitchAngle = 0;
     this.pitchTarget = 0;
     this.aroundAngle = 0;
@@ -148,9 +162,34 @@ export default class CameraRig extends Group {
     this.rotationAxis.add(suitcase);
   }
 
+  getRoomPose(roomIndex) {
+    return {
+      angle: roomIndex * QUARTER_TURN,
+      depth: this.roomDistance,
+      height: roomHeight(this.lookY, this.roomTilt, this.roomDistance),
+      tilt: this.roomTilt,
+      yaw: this.roomYaw,
+    };
+  }
+
   setPose(pose) {
     this.applyPose(pose);
     this.invalidate();
+  }
+
+  cancelFlight() {
+    this.flight = null;
+  }
+
+  copyLookFrom(other) {
+    this.pitchAngle = other.pitchAngle;
+    this.pitchTarget = other.pitchTarget;
+    this.aroundAngle = other.aroundAngle;
+    this.aroundTarget = other.aroundTarget;
+    this.pitchStamp = other.pitchStamp;
+    this.pitchChanged = true;
+    this.aroundChanged = true;
+    this.pitchDepthChanged = true;
   }
 
   flyToKeyhole(now) {
@@ -164,44 +203,32 @@ export default class CameraRig extends Group {
     this.startFlight(waypoints, KEYHOLE_FLIGHT_MS, now);
   }
 
-  flyToRoom(roomIndex, isPortrait, now) {
+  flyToRoom(roomIndex, now) {
     const waypoints = [];
-
-    this.setPortrait(isPortrait);
 
     if (this.pose.depth > KEYHOLE_Z) {
       waypoints.push(getInsidePose());
     }
 
-    waypoints.push(getRoomPose(roomIndex, isPortrait));
+    waypoints.push(this.getRoomPose(roomIndex));
     this.startFlight(waypoints, KEYHOLE_FLIGHT_MS, now);
   }
 
-  orbitToRoom(roomIndex, isPortrait, now) {
-    this.setPortrait(isPortrait);
+  orbitToRoom(roomIndex, now) {
     this.startFlight(
-        [getRoomPose(roomIndex, isPortrait)],
+        [this.getRoomPose(roomIndex)],
         ROOM_FLIGHT_MS,
         now
     );
   }
 
-  snapRoomPose(roomIndex, isPortrait) {
-    this.setPortrait(isPortrait);
-
+  snapRoomPose(roomIndex) {
     if (this.flight) {
-      this.flight.points[this.flight.points.length - 1] = getRoomPose(
-          roomIndex,
-          isPortrait
-      );
+      this.flight.points[this.flight.points.length - 1] = this.getRoomPose(roomIndex);
       return;
     }
 
-    this.setPose(getRoomPose(roomIndex, isPortrait));
-  }
-
-  setPortrait(isPortrait) {
-    this.lookY = isPortrait ? PORTRAIT_LOOK_Y : ROOM_LOOK_Y;
+    this.setPose(this.getRoomPose(roomIndex));
   }
 
   setLookFromCursor(clientX, clientY, viewportWidth, viewportHeight) {
@@ -362,6 +389,7 @@ export default class CameraRig extends Group {
         depth: mix(from.depth, to.depth, local),
         height: mix(from.height, to.height, local),
         tilt: mix(from.tilt, to.tilt, local),
+        yaw: mix(from.yaw, to.yaw, local),
       };
 
       return true;
@@ -390,6 +418,11 @@ export default class CameraRig extends Group {
       this.pose.tilt = pose.tilt;
       this.tiltChanged = true;
     }
+
+    if (this.pose.yaw !== pose.yaw) {
+      this.pose.yaw = pose.yaw;
+      this.yawChanged = true;
+    }
   }
 
   invalidate() {
@@ -409,6 +442,11 @@ export default class CameraRig extends Group {
       // Минус: камера смотрит вниз, взгляд остаётся на оси стыковки комнат.
       this.tiltAxis.rotation.x = -this.pose.tilt;
       this.tiltChanged = false;
+    }
+
+    if (this.yawChanged) {
+      this.cameraNull.rotation.y = this.pose.yaw;
+      this.yawChanged = false;
     }
 
     if (this.pitchChanged || this.aroundChanged || this.pitchDepthChanged) {

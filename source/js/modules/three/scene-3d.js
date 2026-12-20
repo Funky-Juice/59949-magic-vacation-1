@@ -8,7 +8,15 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import CameraRig, {getKeyholePose, getRoomPose, KEYHOLE_DEPTH, KEYHOLE_Y, KEYHOLE_Z} from './camera-rig';
+import CameraRig, {
+  getKeyholePose,
+  KEYHOLE_DEPTH,
+  KEYHOLE_DISTANCE,
+  KEYHOLE_Y,
+  KEYHOLE_Z,
+  LANDSCAPE_RIG,
+  PORTRAIT_RIG,
+} from './camera-rig';
 import KeyholeCover, {COVER_Z} from './objects/keyhole-cover';
 import KeyholeScene from './objects/keyhole-scene';
 import RoomsScene, {OPENING_YAW} from './objects/rooms-scene';
@@ -16,6 +24,8 @@ import Suitcase from './objects/suitcase';
 import {areLightsEnabled, areStoryShadowsEnabled, setMeshShadows, setShadowsActive} from './shadows';
 
 const FOV = 35;
+const PORTRAIT_FOV_BASE = 32;
+const PORTRAIT_FOV_ASPECT = 1.15;
 const NEAR = 0.1;
 // Камера на «Начале» стоит около 3270 + 1405, комнаты уходят дальше скважины.
 const FAR = 10000;
@@ -32,6 +42,14 @@ const STORY_SIDE_INTENSITY = 0.3;
 const STORY_FILL_INTENSITY = 0.45;
 // Запас, чтобы край кадра не открыл крест комнат из-за округления.
 const COVER_FRAME_MARGIN = 1.08;
+
+const getFov = (width, height) => {
+  if (width >= height) {
+    return FOV;
+  }
+
+  return (PORTRAIT_FOV_BASE * height) / Math.min(width * PORTRAIT_FOV_ASPECT, height);
+};
 
 const enablePointShadow = (light) => {
   light.castShadow = true;
@@ -99,7 +117,9 @@ export default class Scene3D {
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
-    this.rig = new CameraRig();
+    this.landscapeRig = new CameraRig(LANDSCAPE_RIG);
+    this.portraitRig = new CameraRig(PORTRAIT_RIG);
+    this.rig = this.isPortrait ? this.portraitRig : this.landscapeRig;
     this.keyhole = new KeyholeScene();
     this.keyholeCover = new KeyholeCover();
     this.rooms = new RoomsScene();
@@ -116,7 +136,8 @@ export default class Scene3D {
     this.rig.attachCamera(this.camera);
     this.rig.attachLights(this.createLightGroup());
     this.rig.attachSuitcase(this.suitcase);
-    this.scene.add(this.rig);
+    this.scene.add(this.landscapeRig);
+    this.scene.add(this.portraitRig);
     this.showKeyhole();
     this.updateSize();
     this.updateKeyholeCover();
@@ -159,7 +180,7 @@ export default class Scene3D {
 
     this.storyHold = false;
     this.suitcase.requestAppear();
-    this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+    this.rig.flyToRoom(this.storyRoom, performance.now());
     this.updatePointLights();
     this.updateKeyholeCover();
   }
@@ -368,7 +389,7 @@ export default class Scene3D {
     }
 
     const distance = KEYHOLE_DEPTH - COVER_Z;
-    const frameHeight = 2 * Math.tan((FOV * Math.PI) / 360) * distance * COVER_FRAME_MARGIN;
+    const frameHeight = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * distance * COVER_FRAME_MARGIN;
     const frameWidth = frameHeight * this.camera.aspect;
 
     this.keyholeCover.setSize(frameWidth, frameHeight);
@@ -385,18 +406,61 @@ export default class Scene3D {
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(width, height);
     this.camera.aspect = width / height;
+    this.camera.fov = getFov(width, height);
     this.camera.updateProjectionMatrix();
     this.updateCoverSize();
+    this.updateKeyholeLayout();
+  }
+
+  updateKeyholeLayout() {
+    if (!this.keyhole || !this.camera) {
+      return;
+    }
+
+    const frameHeight = 2 * Math.tan((this.camera.fov * Math.PI) / 360) * KEYHOLE_DISTANCE;
+    const frameWidth = frameHeight * this.camera.aspect;
+
+    this.keyhole.layout(frameWidth, frameHeight);
+  }
+
+  restPose() {
+    if (this.screenName === `story` && this.sceneAssembled && !this.storyHold) {
+      return this.rig.getRoomPose(this.storyRoom);
+    }
+
+    return getKeyholePose();
+  }
+
+  switchRig() {
+    const nextRig = this.isPortrait ? this.portraitRig : this.landscapeRig;
+
+    if (nextRig === this.rig) {
+      return;
+    }
+
+    const previousRig = this.rig;
+
+    previousRig.cancelFlight();
+    nextRig.attachCamera(this.camera);
+    nextRig.attachLights(this.lights);
+    nextRig.attachSuitcase(this.suitcase);
+    nextRig.copyLookFrom(previousRig);
+    this.rig = nextRig;
+    this.rig.setPose(this.restPose());
+    this.coverDepth = null;
   }
 
   onResize() {
     this.updateSize();
     this.updateLighting();
-    this.isPortrait = window.innerHeight > window.innerWidth;
-    this.rig.setPortrait(this.isPortrait);
 
-    if (this.screenName === `story` && this.sceneAssembled && !this.storyHold) {
-      this.rig.snapRoomPose(this.storyRoom, this.isPortrait);
+    const nextPortrait = window.innerHeight > window.innerWidth;
+
+    if (nextPortrait !== this.isPortrait) {
+      this.isPortrait = nextPortrait;
+      this.switchRig();
+    } else if (this.screenName === `story` && this.sceneAssembled && !this.storyHold) {
+      this.rig.snapRoomPose(this.storyRoom);
     }
   }
 
@@ -430,7 +494,6 @@ export default class Scene3D {
     this.screenName = `story`;
     this.keyhole.visible = true;
     this.rooms.visible = true;
-    this.rig.setPortrait(this.isPortrait);
     this.updateLighting();
 
     if (!this.sceneAssembled) {
@@ -445,11 +508,11 @@ export default class Scene3D {
     this.suitcase.requestAppear();
 
     if (snapOnReload) {
-      this.rig.setPose(getRoomPose(this.storyRoom, this.isPortrait));
+      this.rig.setPose(this.rig.getRoomPose(this.storyRoom));
     } else if (fromTop) {
-      this.rig.flyToRoom(this.storyRoom, this.isPortrait, performance.now());
+      this.rig.flyToRoom(this.storyRoom, performance.now());
     } else if (waitingAtKeyhole) {
-      this.rig.setPose(getRoomPose(this.storyRoom, this.isPortrait));
+      this.rig.setPose(this.rig.getRoomPose(this.storyRoom));
     }
 
     this.updatePointLights();
@@ -464,11 +527,11 @@ export default class Scene3D {
     }
 
     if (this.rig.moving) {
-      this.rig.snapRoomPose(this.storyRoom, this.isPortrait);
+      this.rig.snapRoomPose(this.storyRoom);
       return;
     }
 
-    this.rig.orbitToRoom(this.storyRoom, this.isPortrait, performance.now());
+    this.rig.orbitToRoom(this.storyRoom, performance.now());
   }
 
   onScreenChanged(evt) {
