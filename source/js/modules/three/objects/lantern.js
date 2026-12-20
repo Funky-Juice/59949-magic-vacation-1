@@ -39,6 +39,8 @@ export default class Lantern extends Group {
   constructor() {
     super();
 
+    this.name = `lantern`;
+
     const blue = createMaterial(`soft`, `Blue`);
     const glass = createMaterial(`soft`, `LightBlue`);
 

@@ -21,7 +21,15 @@ import KeyholeCover, {COVER_Z} from './objects/keyhole-cover';
 import KeyholeScene from './objects/keyhole-scene';
 import RoomsScene, {OPENING_YAW} from './objects/rooms-scene';
 import Suitcase from './objects/suitcase';
-import {areLightsEnabled, areStoryShadowsEnabled, setMeshShadows, setShadowsActive} from './shadows';
+import {syncMobileObjects} from './hide-objects';
+import {syncSceneMaterials} from './materials';
+import {syncStripedMaterials} from './materials/striped-surface';
+import {
+  areLightsEnabled,
+  areStoryShadowsEnabled,
+  setMeshShadows,
+  setShadowsActive,
+} from './shadows';
 
 const FOV = 35;
 const PORTRAIT_FOV_BASE = 32;
@@ -154,6 +162,7 @@ export default class Scene3D {
       }
 
       this.renderer.compile(this.scene, this.camera);
+      this.syncMobilePresentation();
       this.keyholeAssembled = true;
     });
 
@@ -167,6 +176,7 @@ export default class Scene3D {
       }
 
       this.renderer.compile(this.scene, this.camera);
+      this.syncMobilePresentation();
       this.sceneAssembled = true;
       this.startHeldStoryFlight();
     });
@@ -412,6 +422,25 @@ export default class Scene3D {
     this.updateKeyholeLayout();
   }
 
+  syncMobilePresentation() {
+    if (!this.scene) {
+      return;
+    }
+
+    this.updateLighting();
+    syncSceneMaterials(this.scene);
+    syncStripedMaterials(this.scene);
+    syncMobileObjects(this.scene);
+
+    if (this.keyholeCover) {
+      this.keyholeCover.restoreAppearance();
+    }
+
+    if (this.renderer && this.camera) {
+      this.renderer.compile(this.scene, this.camera);
+    }
+  }
+
   updateKeyholeLayout() {
     if (!this.keyhole || !this.camera) {
       return;
@@ -453,6 +482,7 @@ export default class Scene3D {
   onResize() {
     this.updateSize();
     this.updateLighting();
+    this.syncMobilePresentation();
 
     const nextPortrait = window.innerHeight > window.innerWidth;
 
