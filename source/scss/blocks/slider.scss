@@ -256,11 +256,15 @@
   &--prev {
     animation-name: rolling-left-to-right;
     animation-duration: 0.5s;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: backwards;
   }
 
   &--next {
     animation-name: rolling-right-to-left;
     animation-duration: 0.5s;
+    animation-timing-function: ease-in-out;
+    animation-fill-mode: backwards;
   }
 }
 
@@ -276,6 +280,8 @@
   font-weight: 400;
   font-size: 2.4rem;
   line-height: 4rem;
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
 
   @media (min-width: $stop-scaling) {
     bottom: 28px;
@@ -316,6 +322,68 @@
       width: 0.4rem;
       height: 0.4rem;
       background-color: $c-light;
+    }
+  }
+}
+
+.screen--story.active .slider__pagination.swiper-pagination {
+  opacity: 1;
+}
+
+.screen--story.story--approach {
+  .slider__control--prev,
+  .slider__control--next {
+    animation-delay: 1.2s;
+  }
+}
+
+.screen--story.story--approach.active {
+  .slider__item:nth-child(1) .slider__item-text {
+    transition: opacity 0.3s ease-in-out 1.2s, transform 0.3s ease-in-out 1.2s;
+  }
+
+  .slider__item:nth-child(2) .slider__item-text {
+    transition: opacity 0.3s ease-in-out 1.2s, transform 0.3s ease-in-out 1.2s;
+
+    @media (orientation: landscape) {
+      transition: opacity 0.3s ease-in-out 1.4s, transform 0.3s ease-in-out 1.4s;
+    }
+  }
+
+  .slider__pagination.swiper-pagination {
+    transition-delay: 1.2s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slider__item-text {
+    transform: none;
+    transition: none;
+  }
+
+  .slider__control--prev,
+  .slider__control--next {
+    animation: none;
+  }
+
+  .slider__pagination.swiper-pagination {
+    opacity: 1;
+    transition: none;
+  }
+
+  .screen--story.story--approach.active {
+    .slider__item:nth-child(1) .slider__item-text,
+    .slider__item:nth-child(2) .slider__item-text {
+      transition: none;
+    }
+
+    .slider__control--prev,
+    .slider__control--next {
+      animation: none;
+    }
+
+    .slider__pagination.swiper-pagination {
+      transition: none;
     }
   }
 }
