@@ -336,6 +336,11 @@ export default () => {
 
   const setStoryScene = (index = 0) => {
     const chapter = Math.floor(index / 2);
+    const storyScreen = getStoryScreen();
+
+    if (storyScreen) {
+      storyScreen.dataset.storyChapter = String(chapter);
+    }
 
     showStoryRoom(chapter);
   };

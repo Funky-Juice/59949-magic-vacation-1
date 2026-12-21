@@ -17,3 +17,60 @@
     visibility: hidden;
   }
 }
+
+.static-scenes {
+  .animation-screen {
+    background-image: url("../img/scene.png");
+    background-repeat: no-repeat;
+    background-size: 100% auto;
+    background-position: center;
+
+    @include retina {
+      background-image: url("../img/scene@2x.png");
+    }
+
+    @media (orientation: portrait) {
+      background-image: url("../img/scene-mob.png");
+
+      @include retina {
+        background-image: url("../img/scene-mob@2x.png");
+      }
+    }
+  }
+
+  .screen--story {
+    background-color: $c-dark;
+    background-image: url("../img/slide1.jpg");
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center;
+
+    @include retina {
+      background-image: url("../img/slide1@2x.jpg");
+    }
+
+    &[data-story-chapter="1"] {
+      background-image: url("../img/slide2.jpg");
+
+      @include retina {
+        background-image: url("../img/slide2@2x.jpg");
+      }
+    }
+
+    &[data-story-chapter="2"] {
+      background-image: url("../img/slide3.jpg");
+
+      @include retina {
+        background-image: url("../img/slide3@2x.jpg");
+      }
+    }
+
+    &[data-story-chapter="3"] {
+      background-image: url("../img/slide4.jpg");
+
+      @include retina {
+        background-image: url("../img/slide4@2x.jpg");
+      }
+    }
+  }
+}

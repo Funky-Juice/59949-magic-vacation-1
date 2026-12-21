@@ -13,6 +13,7 @@ import {initTripScene} from './modules/canvas/trip/index.js';
 import {initLoseScene} from './modules/canvas/lose/index.js';
 import {preloadAssets} from './modules/three/assets';
 import Scene3D from './modules/three/scene-3d';
+import {initStaticScenes, isStaticScenes} from './modules/static-scenes';
 
 // init modules
 mobileHeight();
@@ -38,10 +39,7 @@ const setPreloaderProgress = (percent) => {
   preloaderPercent.textContent = `${percent}%`;
 };
 
-preloadAssets(setPreloaderProgress).then(() => {
-  const scene3d = new Scene3D();
-  scene3d.init();
-
+const startPage = () => {
   const fullPageScroll = new FullPageScroll();
   fullPageScroll.init();
 
@@ -50,4 +48,15 @@ preloadAssets(setPreloaderProgress).then(() => {
   if (preloader) {
     preloader.classList.add(`preloader--hidden`);
   }
-});
+};
+
+if (isStaticScenes()) {
+  initStaticScenes();
+  startPage();
+} else {
+  preloadAssets(setPreloaderProgress).then(() => {
+    const scene3d = new Scene3D();
+    scene3d.init();
+    startPage();
+  });
+}
