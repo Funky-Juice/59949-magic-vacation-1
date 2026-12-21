@@ -3,9 +3,8 @@ import {
   DoubleSide,
   Group,
   Mesh,
-  sRGBEncoding,
-  TextureLoader,
 } from 'three';
+import {getTexture} from '../assets';
 import {loadModel} from '../load-model';
 import {createMaterial} from '../materials';
 import {setMeshShadows} from '../shadows';
@@ -13,7 +12,6 @@ import {setMeshShadows} from '../shadows';
 const ROOMS_ROOT = `3d/module-6/rooms-scenes`;
 const WALL_PATH = `${ROOMS_ROOT}/common/WallCornerUnit.obj`;
 const STATIC_ROOT = `${ROOMS_ROOT}/scenesStatic`;
-const MAP_TEXTURE_PATH = `img/module-6/textures/map-texture-1024x512.jpg`;
 const FLOOR_RADIUS = 1350;
 const FLOOR_SEGMENTS = 16;
 const QUARTER_TURN = Math.PI / 2;
@@ -45,10 +43,7 @@ const assignMissingMapTexture = (object) => {
     return;
   }
 
-  const texture = new TextureLoader().load(MAP_TEXTURE_PATH);
-
-  texture.encoding = sRGBEncoding;
-  texture.flipY = false;
+  const texture = getTexture(`map`);
 
   materials.forEach((material) => {
     material.map = texture;

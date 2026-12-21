@@ -3,10 +3,10 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
-  TextureLoader,
   Vector3,
   WebGLRenderer,
 } from 'three';
+import {getTexture} from './assets';
 import ScenePlaneMaterial from './scene-plane-material';
 
 const FOV = 45;
@@ -18,11 +18,11 @@ const PLANE_HEIGHT = 1;
 const HIDDEN_CLASS = `animation-screen--hidden`;
 
 const SCENE_TEXTURES = [
-  `img/module-5/scenes-textures/scene-0.png`,
-  `img/module-5/scenes-textures/scene-1.png`,
-  `img/module-5/scenes-textures/scene-2.png`,
-  `img/module-5/scenes-textures/scene-3.png`,
-  `img/module-5/scenes-textures/scene-4.png`,
+  `scene0`,
+  `scene1`,
+  `scene2`,
+  `scene3`,
+  `scene4`,
 ];
 
 const SCENE_HUE = [0.0, 0.0, 0.0, 0.0, 0.0];
@@ -125,12 +125,11 @@ export default class ScenePlanes {
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
 
     const geometry = new PlaneGeometry(PLANE_WIDTH, PLANE_HEIGHT);
-    const loader = new TextureLoader();
 
-    SCENE_TEXTURES.forEach((path, index) => {
+    SCENE_TEXTURES.forEach((name, index) => {
       const plane = new Mesh(
           geometry,
-          new ScenePlaneMaterial(loader.load(path), SCENE_HUE[index], getSceneBubbles(index), BUBBLE_MOTION)
+          new ScenePlaneMaterial(getTexture(name), SCENE_HUE[index], getSceneBubbles(index), BUBBLE_MOTION)
       );
 
       plane.visible = index === 0;

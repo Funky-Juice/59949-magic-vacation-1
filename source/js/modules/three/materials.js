@@ -2,9 +2,8 @@ import {
   MeshLambertMaterial,
   MeshMatcapMaterial,
   MeshPhongMaterial,
-  sRGBEncoding,
-  TextureLoader,
 } from 'three';
+import {getTexture} from './assets';
 import {areLightsEnabled} from './shadows';
 
 const SPECULAR = 0xffffff;
@@ -60,25 +59,13 @@ const REFLECTIONS = {
   strong: (color, parameters) => createPhongMaterial(color, STRONG_SHININESS, parameters),
 };
 
-const MATCAP_PATHS = {
-  soft: `img/module-7/matcaps/Soft-Mat.png`,
-  basic: `img/module-7/matcaps/Basic-Mat.png`,
-  strong: `img/module-7/matcaps/Strong-Mat-SnowColor.png`,
+const MATCAP_KEYS = {
+  soft: `matcapSoft`,
+  basic: `matcapBasic`,
+  strong: `matcapStrong`,
 };
 
-const matcapTextures = {};
-const textureLoader = new TextureLoader();
-
-const getMatcapTexture = (reflection) => {
-  if (!matcapTextures[reflection]) {
-    const texture = textureLoader.load(MATCAP_PATHS[reflection]);
-
-    texture.encoding = sRGBEncoding;
-    matcapTextures[reflection] = texture;
-  }
-
-  return matcapTextures[reflection];
-};
+const getMatcapTexture = (reflection) => getTexture(MATCAP_KEYS[reflection]);
 
 const createMatcapMaterial = (reflection, color, parameters) => new MeshMatcapMaterial({
   ...parameters,

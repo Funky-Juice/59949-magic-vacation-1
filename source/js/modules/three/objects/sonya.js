@@ -1,8 +1,8 @@
-import {Group, sRGBEncoding, TextureLoader} from 'three';
+import {Group} from 'three';
+import {getTexture} from '../assets';
 import {loadModel} from '../load-model';
 
 const MODEL_PATH = `3d/module-6/rooms-scenes/objects/sonya.gltf`;
-const SCREEN_TEXTURE_PATH = `img/module-6/textures/Sonya-s-screen-512x1024-2.jpg`;
 // Между креслом и лыжами, над ковром.
 const POSITION = [440, 120, 280];
 const DEGREE = Math.PI / 180;
@@ -39,10 +39,7 @@ const assignScreenTexture = (object) => {
     return;
   }
 
-  const texture = new TextureLoader().load(SCREEN_TEXTURE_PATH);
-
-  texture.encoding = sRGBEncoding;
-  texture.flipY = false;
+  const texture = getTexture(`sonyaScreen`);
 
   materials.forEach((material) => {
     material.map = texture;
