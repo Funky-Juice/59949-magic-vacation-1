@@ -8,6 +8,7 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
+import {releaseUnusedModels} from './assets';
 import CameraRig, {
   getKeyholePose,
   KEYHOLE_DEPTH,
@@ -178,6 +179,7 @@ export default class Scene3D {
       this.renderer.compile(this.scene, this.camera);
       this.syncMobilePresentation();
       this.sceneAssembled = true;
+      releaseUnusedModels();
       this.startHeldStoryFlight();
     });
   }
