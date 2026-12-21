@@ -7,7 +7,6 @@ import {
   ShaderLib,
   ShaderMaterial,
   UniformsUtils,
-  sRGBEncoding,
 } from 'three';
 import {COLORS, getMatcapTexture} from '../materials';
 import {areLightsEnabled} from '../shadows';
@@ -98,7 +97,6 @@ class RoadMaterial extends ShaderMaterial {
 const canvasTexture = (canvas) => {
   const texture = new CanvasTexture(canvas);
 
-  texture.encoding = sRGBEncoding;
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestFilter;
   texture.needsUpdate = true;
