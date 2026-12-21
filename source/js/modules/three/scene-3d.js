@@ -51,6 +51,7 @@ const STORY_SIDE_INTENSITY = 0.3;
 const STORY_FILL_INTENSITY = 0.45;
 // Запас, чтобы край кадра не открыл крест комнат из-за округления.
 const COVER_FRAME_MARGIN = 1.08;
+const ROOM_POSE_EPSILON = 0.001;
 
 const getFov = (width, height) => {
   if (width >= height) {
@@ -79,6 +80,21 @@ export const showStoryRoom = (index) => {
   }
 };
 
+export const isStoryCameraMoving = () => Boolean(activeScene && activeScene.isStoryCameraMoving());
+
+export const shouldDelayStoryUi = () => {
+  if (!activeScene) {
+    return false;
+  }
+
+  // slider.js слушает screenChanged раньше scene-3d, поэтому screenName ещё от прошлого 3D-экрана.
+  if (!activeScene.sceneAssembled) {
+    return true;
+  }
+
+  return activeScene.screenName === `top` && activeScene.sceneReady;
+};
+
 export default class Scene3D {
   constructor() {
     this.container = null;
@@ -103,6 +119,7 @@ export default class Scene3D {
     this.keyholeAssembled = false;
     this.storyIdleTime = 0;
     this.storyIdleStamp = null;
+    this.storyCameraMoving = false;
 
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
@@ -187,6 +204,7 @@ export default class Scene3D {
   startHeldStoryFlight() {
     if (!this.storyHold || this.screenName !== `story` || !this.running) {
       this.storyHold = false;
+      this.syncStoryCameraIdle();
       return;
     }
 
@@ -195,6 +213,7 @@ export default class Scene3D {
     this.rig.flyToRoom(this.storyRoom, performance.now());
     this.updatePointLights();
     this.updateKeyholeCover();
+    this.syncStoryCameraIdle();
   }
 
   createLightGroup() {
@@ -295,6 +314,7 @@ export default class Scene3D {
 
   invalidate(now) {
     this.updateRig(now);
+    this.syncStoryCameraIdle();
     this.updatePointLights();
     this.updateKeyholeCover();
     this.updateKeyhole(now);
@@ -305,6 +325,43 @@ export default class Scene3D {
   updateRig(now) {
     this.rig.update(now);
     this.rig.updateLook(now);
+  }
+
+  isStoryRoomSettled() {
+    if (!this.rig) {
+      return false;
+    }
+
+    const roomPose = this.rig.getRoomPose(this.storyRoom);
+    const pose = this.rig.pose;
+
+    return Math.abs(pose.angle - roomPose.angle) <= ROOM_POSE_EPSILON &&
+      Math.abs(pose.depth - roomPose.depth) <= ROOM_POSE_EPSILON &&
+      Math.abs(pose.height - roomPose.height) <= ROOM_POSE_EPSILON &&
+      Math.abs(pose.tilt - roomPose.tilt) <= ROOM_POSE_EPSILON &&
+      Math.abs(pose.yaw - roomPose.yaw) <= ROOM_POSE_EPSILON;
+  }
+
+  isStoryCameraMoving() {
+    if (this.screenName !== `story` || !this.rig) {
+      return false;
+    }
+
+    if (this.storyHold || this.rig.moving) {
+      return true;
+    }
+
+    return !this.isStoryRoomSettled();
+  }
+
+  syncStoryCameraIdle() {
+    const moving = this.isStoryCameraMoving();
+
+    if (this.storyCameraMoving && !moving) {
+      document.body.dispatchEvent(new CustomEvent(`storyCameraIdle`));
+    }
+
+    this.storyCameraMoving = moving;
   }
 
   onMouseMove(evt) {
@@ -479,6 +536,7 @@ export default class Scene3D {
     this.rig = nextRig;
     this.rig.setPose(this.restPose());
     this.coverDepth = null;
+    this.syncStoryCameraIdle();
   }
 
   onResize() {
@@ -494,6 +552,8 @@ export default class Scene3D {
     } else if (this.screenName === `story` && this.sceneAssembled && !this.storyHold) {
       this.rig.snapRoomPose(this.storyRoom);
     }
+
+    this.syncStoryCameraIdle();
   }
 
   showKeyhole() {
@@ -510,12 +570,14 @@ export default class Scene3D {
       this.rig.flyToKeyhole(performance.now());
       this.updatePointLights();
       this.updateKeyholeCover();
+      this.syncStoryCameraIdle();
       return;
     }
 
     this.rig.setPose(getKeyholePose());
     this.updatePointLights();
     this.updateKeyholeCover();
+    this.syncStoryCameraIdle();
   }
 
   showRooms() {
@@ -533,6 +595,7 @@ export default class Scene3D {
       this.rig.setPose(getKeyholePose());
       this.updatePointLights();
       this.updateKeyholeCover();
+      this.syncStoryCameraIdle();
       return;
     }
 
@@ -549,21 +612,25 @@ export default class Scene3D {
 
     this.updatePointLights();
     this.updateKeyholeCover();
+    this.syncStoryCameraIdle();
   }
 
   showStoryRoom(index) {
     this.storyRoom = this.rooms.showRoom(index);
 
     if (this.screenName !== `story` || !this.sceneAssembled || this.storyHold) {
+      this.syncStoryCameraIdle();
       return;
     }
 
     if (this.rig.moving) {
       this.rig.snapRoomPose(this.storyRoom);
+      this.syncStoryCameraIdle();
       return;
     }
 
     this.rig.orbitToRoom(this.storyRoom, performance.now());
+    this.syncStoryCameraIdle();
   }
 
   onScreenChanged(evt) {
@@ -573,6 +640,7 @@ export default class Scene3D {
       this.storyHold = false;
       this.sceneReady = true;
       this.stop();
+      this.syncStoryCameraIdle();
       return;
     }
 

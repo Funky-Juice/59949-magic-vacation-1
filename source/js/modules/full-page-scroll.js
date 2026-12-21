@@ -3,6 +3,7 @@ import {
   isStorySliderActive,
   isStorySliderBeginning,
   isStorySliderEnd,
+  isStorySliderLocked,
   slideStoryNext,
   slideStoryPrev,
 } from './slider';
@@ -125,6 +126,10 @@ export default class FullPageScroll {
 
     if (!screen || screen.id !== `story` || !isStorySliderActive()) {
       return false;
+    }
+
+    if (isStorySliderLocked()) {
+      return true;
     }
 
     if (delta > 0) {
