@@ -8,12 +8,9 @@
   <title>Mysterious Vacation</title>
 </head>
 <body>
-  <script type="text/javascript">
-    window.onload = function () {
-      var body = document.body;
-      body.classList.add("page-is-loaded");
-    }
-  </script>
+  <div class="preloader js-preloader" role="status" aria-live="polite" aria-label="Загрузка">
+    <p class="preloader__percent js-preloader-percent">0%</p>
+  </div>
 
   <header class="page-header js-header">
     <div class="page-header__wrapper">

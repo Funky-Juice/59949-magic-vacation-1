@@ -28,7 +28,18 @@ resultsScreenSetSVGAttr();
 initTripScene();
 initLoseScene();
 
-preloadAssets().then(() => {
+const preloader = document.querySelector(`.js-preloader`);
+const preloaderPercent = document.querySelector(`.js-preloader-percent`);
+
+const setPreloaderProgress = (percent) => {
+  if (!preloaderPercent) {
+    return;
+  }
+
+  preloaderPercent.textContent = `${percent}%`;
+};
+
+preloadAssets(setPreloaderProgress).then(() => {
   const scenePlanes = new ScenePlanes();
   scenePlanes.init();
 
@@ -37,4 +48,10 @@ preloadAssets().then(() => {
 
   const fullPageScroll = new FullPageScroll();
   fullPageScroll.init();
+
+  document.body.classList.add(`page-is-loaded`);
+
+  if (preloader) {
+    preloader.classList.add(`preloader--hidden`);
+  }
 });

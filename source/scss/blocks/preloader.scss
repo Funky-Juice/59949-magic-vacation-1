@@ -1,0 +1,38 @@
+.preloader {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: $c-dark;
+}
+
+.preloader--hidden {
+  display: none;
+}
+
+.preloader__percent {
+  margin: 0;
+  font-family: $font-alt;
+  font-weight: 400;
+  font-size: 8rem;
+  line-height: 1;
+  color: $c-light;
+  letter-spacing: -0.04em;
+
+  @media (min-width: $stop-scaling) {
+    font-size: 80px;
+  }
+
+  @media (max-width: $tablet) and (orientation: portrait) {
+    font-size: 4.8rem;
+  }
+
+  @media (max-width: $mobile) and (orientation: landscape) {
+    font-size: 4.8rem;
+  }
+}
