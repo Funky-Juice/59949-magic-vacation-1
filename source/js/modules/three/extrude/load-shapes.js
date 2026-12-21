@@ -7,7 +7,7 @@ import {
   Shape,
   ShapeUtils,
 } from 'three';
-import {SVGLoader} from 'three/examples/jsm/loaders/SVGLoader';
+import {getSvgData, preloadAssets} from '../assets';
 
 const FORMS = [
   {name: `flamingo`, isCCW: false},
@@ -219,24 +219,18 @@ const collectItems = (data, isCCW, name) => {
   return items;
 };
 
-const loadForm = (loader, {name, isCCW}) => new Promise((resolve, reject) => {
-  loader.load(
-      `img/module-6/svg-forms/${name}.svg`,
-      (data) => {
-        resolve([name, collectItems(data, isCCW, name)]);
-      },
-      null,
-      () => {
-        reject(new Error(`SVG form failed to load: ${name}`));
-      }
-  );
+let shapesByName = null;
+
+export const loadShapes = () => preloadAssets().then(() => {
+  if (shapesByName) {
+    return shapesByName;
+  }
+
+  shapesByName = {};
+
+  FORMS.forEach(({name, isCCW}) => {
+    shapesByName[name] = collectItems(getSvgData(name), isCCW, name);
+  });
+
+  return shapesByName;
 });
-
-export const loadShapes = () => {
-  const loader = new SVGLoader();
-  const shapesByName = {};
-
-  return Promise.all(FORMS.map((form) => loadForm(loader, form).then(([name, items]) => {
-    shapesByName[name] = items;
-  }))).then(() => shapesByName);
-};

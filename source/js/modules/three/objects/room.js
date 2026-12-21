@@ -18,25 +18,6 @@ const FLOOR_RADIUS = 1350;
 const FLOOR_SEGMENTS = 16;
 const QUARTER_TURN = Math.PI / 2;
 
-let wallTemplate = null;
-let wallRequest = null;
-
-const loadWallTemplate = () => {
-  if (wallTemplate) {
-    return Promise.resolve(wallTemplate);
-  }
-
-  if (!wallRequest) {
-    wallRequest = loadModel(`obj`, WALL_PATH).then((object) => {
-      wallTemplate = object;
-
-      return object;
-    });
-  }
-
-  return wallRequest;
-};
-
 const collectBareMapMaterials = (object) => {
   const materials = [];
 
@@ -116,9 +97,7 @@ export default class Room extends Group {
   loadWall(reflection, color) {
     const material = createMaterial(reflection, color, {side: DoubleSide});
 
-    return loadWallTemplate().then((template) => {
-      const wall = template.clone(true);
-
+    return loadModel(`obj`, WALL_PATH).then((wall) => {
       wall.name = `wall`;
       wall.traverse((child) => {
         if (child.isMesh) {
