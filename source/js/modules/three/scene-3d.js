@@ -6,9 +6,14 @@ import {
   PerspectiveCamera,
   PointLight,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three';
+import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer';
+import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass';
+import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass';
 import {releaseUnusedModels} from './assets';
+import ScenePlaneMaterial from './scene-plane-material';
 import CameraRig, {
   getKeyholePose,
   KEYHOLE_DEPTH,
@@ -52,6 +57,30 @@ const STORY_FILL_INTENSITY = 0.45;
 // Запас, чтобы край кадра не открыл крест комнат из-за округления.
 const COVER_FRAME_MARGIN = 1.08;
 const ROOM_POSE_EPSILON = 0.001;
+// Пока эффект комнаты 2 выключен, пасс пропускает кадр: hue 0 и нулевые радиусы.
+const EFFECT_PASS_THROUGH_HUE = 0.0;
+const EFFECT_PASS_THROUGH_BUBBLES = [
+  new Vector3(0.0, 0.0, 0.0),
+  new Vector3(0.0, 0.0, 0.0),
+  new Vector3(0.0, 0.0, 0.0),
+];
+const EFFECT_PASS_THROUGH_MOTION = {
+  speed: 1 / 3,
+  amplitude: 0.1,
+  beta: 2.2,
+  period: 1 / 3,
+};
+const ROOM_2_INDEX = 1;
+const HUE_PEAK = -11;
+const HUE_FLICKER_DURATION = 1.8;
+const HUE_FLICKER_AMPLITUDES = [0.7, 1];
+const BUBBLE_SIZE = 1 / 1.7;
+// x — дорожка, y — задержка старта в долях подъёма, z — радиус.
+const ROOM_2_BUBBLES = [
+  new Vector3(0.3, 0.0, 0.17 * BUBBLE_SIZE),
+  new Vector3(0.52, 0.35, 0.1 * BUBBLE_SIZE),
+  new Vector3(0.72, 0.7, 0.23 * BUBBLE_SIZE),
+];
 
 const getFov = (width, height) => {
   if (width >= height) {
@@ -99,6 +128,8 @@ export default class Scene3D {
   constructor() {
     this.container = null;
     this.renderer = null;
+    this.composer = null;
+    this.effectMaterial = null;
     this.scene = null;
     this.camera = null;
     this.running = false;
@@ -120,6 +151,10 @@ export default class Scene3D {
     this.storyIdleTime = 0;
     this.storyIdleStamp = null;
     this.storyCameraMoving = false;
+    this.room2EffectActive = false;
+    this.hueFlickerStart = null;
+    this.bubbleTime = 0;
+    this.bubbleClock = null;
 
     this.tick = this.tick.bind(this);
     this.onResize = this.onResize.bind(this);
@@ -143,6 +178,7 @@ export default class Scene3D {
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
+    this.initComposer();
     this.landscapeRig = new CameraRig(LANDSCAPE_RIG);
     this.portraitRig = new CameraRig(PORTRAIT_RIG);
     this.rig = this.isPortrait ? this.portraitRig : this.landscapeRig;
@@ -171,6 +207,23 @@ export default class Scene3D {
 
     window.addEventListener(`resize`, this.onResize);
     document.body.addEventListener(`screenChanged`, this.onScreenChanged);
+  }
+
+  initComposer() {
+    this.effectMaterial = new ScenePlaneMaterial(
+        null,
+        EFFECT_PASS_THROUGH_HUE,
+        EFFECT_PASS_THROUGH_BUBBLES,
+        EFFECT_PASS_THROUGH_MOTION
+    );
+    this.composer = new EffectComposer(this.renderer);
+    // 24-битный DEPTH_STENCIL: без stencil r128 ставит DEPTH_COMPONENT16.
+    this.composer.renderTarget1.stencilBuffer = true;
+    this.composer.renderTarget2.stencilBuffer = true;
+    this.composer.reset();
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // Последний пасс всегда включён: при enabled = false кадр на экран не попадает.
+    this.composer.addPass(new ShaderPass(this.effectMaterial, `map`));
   }
 
   waitForScene() {
@@ -286,6 +339,7 @@ export default class Scene3D {
   stop() {
     this.running = false;
     this.storyIdleStamp = null;
+    this.resetRoom2Effect();
     window.removeEventListener(`mousemove`, this.onMouseMove);
 
     if (this.rig) {
@@ -308,7 +362,7 @@ export default class Scene3D {
     }
 
     this.invalidate(performance.now());
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
     this.frameId = window.requestAnimationFrame(this.tick);
   }
 
@@ -320,6 +374,88 @@ export default class Scene3D {
     this.updateKeyhole(now);
     this.updateSuitcase(now);
     this.updateStoryIdle(now);
+    this.updateRoom2Effect(now);
+  }
+
+  isRoom2EffectVisible() {
+    return this.screenName === `story` &&
+      this.storyRoom === ROOM_2_INDEX &&
+      this.sceneAssembled &&
+      !this.storyHold &&
+      this.running &&
+      !this.isStoryCameraMoving();
+  }
+
+  startRoom2Effect(now) {
+    this.room2EffectActive = true;
+    this.hueFlickerStart = now;
+    this.bubbleTime = 0;
+    this.bubbleClock = null;
+    this.effectMaterial.setBubbles(ROOM_2_BUBBLES);
+    this.effectMaterial.setTime(0);
+    this.effectMaterial.setHue(0);
+  }
+
+  resetRoom2Effect() {
+    this.room2EffectActive = false;
+    this.hueFlickerStart = null;
+    this.bubbleTime = 0;
+    this.bubbleClock = null;
+
+    if (this.effectMaterial) {
+      this.effectMaterial.setPassThrough();
+    }
+  }
+
+  updateBubbleTime(now) {
+    if (this.bubbleClock !== null) {
+      this.bubbleTime += (now - this.bubbleClock) / 1000;
+    }
+
+    this.bubbleClock = now;
+    this.effectMaterial.setTime(this.bubbleTime);
+  }
+
+  updateHueFlicker(now) {
+    if (this.hueFlickerStart === null) {
+      return;
+    }
+
+    const elapsed = (now - this.hueFlickerStart) / 1000;
+
+    if (elapsed >= HUE_FLICKER_DURATION) {
+      this.hueFlickerStart = null;
+      this.effectMaterial.setHue(0);
+      return;
+    }
+
+    const flashSpan = HUE_FLICKER_DURATION / HUE_FLICKER_AMPLITUDES.length;
+    const flashIndex = Math.floor(elapsed / flashSpan);
+    const local = (elapsed - flashIndex * flashSpan) / flashSpan;
+    const strength = HUE_FLICKER_AMPLITUDES[flashIndex] * Math.sin(local * Math.PI);
+
+    this.effectMaterial.setHue(HUE_PEAK * strength);
+  }
+
+  updateRoom2Effect(now) {
+    if (!this.effectMaterial) {
+      return;
+    }
+
+    if (!this.isRoom2EffectVisible()) {
+      if (this.room2EffectActive) {
+        this.resetRoom2Effect();
+      }
+
+      return;
+    }
+
+    if (!this.room2EffectActive) {
+      this.startRoom2Effect(now);
+    }
+
+    this.updateBubbleTime(now);
+    this.updateHueFlicker(now);
   }
 
   updateRig(now) {
@@ -474,9 +610,12 @@ export default class Scene3D {
 
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(width, height);
+    this.composer.setPixelRatio(window.devicePixelRatio);
+    this.composer.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.fov = getFov(width, height);
     this.camera.updateProjectionMatrix();
+    this.effectMaterial.setFrameSize(width, height);
     this.updateCoverSize();
     this.updateKeyholeLayout();
   }

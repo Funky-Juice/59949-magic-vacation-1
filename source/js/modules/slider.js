@@ -1,5 +1,4 @@
 import Swiper from "swiper";
-import {showScene} from "./three/scene-planes";
 import {isStoryCameraMoving, shouldDelayStoryUi, showStoryRoom} from "./three/scene-3d";
 
 const TEXT_TRANSITION_PROPS = [`opacity`, `transform`];
@@ -338,7 +337,6 @@ export default () => {
   const setStoryScene = (index = 0) => {
     const chapter = Math.floor(index / 2);
 
-    showScene(chapter + 1);
     showStoryRoom(chapter);
   };
 
