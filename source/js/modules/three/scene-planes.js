@@ -286,8 +286,10 @@ export default class ScenePlanes {
     const visibleHeight = 2 * Math.tan((FOV * Math.PI) / 360) * this.camera.position.z;
     const planeHeightPx = height * (PLANE_HEIGHT / visibleHeight);
     const strokeWidth = 2 / planeHeightPx;
+    const planeAspect = PLANE_WIDTH / PLANE_HEIGHT;
 
     this.planes.forEach((plane) => {
+      plane.material.uniforms.aspect.value = planeAspect;
       plane.material.uniforms.strokeWidth.value = strokeWidth;
     });
   }

@@ -1,5 +1,7 @@
 import {RawShaderMaterial} from 'three';
 
+const STROKE_PX = 2.0;
+
 const vertexShader = `
 precision mediump float;
 
@@ -30,6 +32,7 @@ uniform vec3 bubble1;
 uniform vec3 bubble2;
 uniform vec3 bubble3;
 uniform float strokeWidth;
+uniform float aspect;
 uniform float time;
 uniform float speed;
 uniform float amplitude;
@@ -111,8 +114,8 @@ vec2 applySphericalLens(vec2 uv, vec3 bubble) {
     return uv;
   }
 
-  vec2 point = vec2(uv.x * 2.0, uv.y);
-  vec2 center = vec2(bubble.x * 2.0, bubble.y);
+  vec2 point = vec2(uv.x * aspect, uv.y);
+  vec2 center = vec2(bubble.x * aspect, bubble.y);
   float distanceToCenter = distance(point, center);
   float capHeight = radius / 2.0;
   float visibleRadius = radius * sqrt(1.0 - pow((radius - capHeight) / radius, 2.0));
@@ -123,7 +126,7 @@ vec2 applySphericalLens(vec2 uv, vec3 bubble) {
 
   vec2 shifted = center + (point - center) * (radius - capHeight) / sqrt(radius * radius - distanceToCenter * distanceToCenter);
 
-  return vec2(shifted.x / 2.0, shifted.y);
+  return vec2(shifted.x / aspect, shifted.y);
 }
 
 vec3 movingBubble(vec3 bubble) {
@@ -153,8 +156,8 @@ float bubbleStroke(vec2 uv, vec3 bubble) {
     return 0.0;
   }
 
-  vec2 point = vec2(uv.x * 2.0, uv.y);
-  vec2 center = vec2(bubble.x * 2.0, bubble.y);
+  vec2 point = vec2(uv.x * aspect, uv.y);
+  vec2 center = vec2(bubble.x * aspect, bubble.y);
   vec2 delta = point - center;
   float distanceToCenter = length(delta);
   float capHeight = radius / 2.0;
@@ -181,6 +184,13 @@ void main() {
   vec3 center1 = movingBubble(bubble1);
   vec3 center2 = movingBubble(bubble2);
   vec3 center3 = movingBubble(bubble3);
+
+  // Вне комнаты 2 hue = 0 и радиусы 0: кадр уходит на экран без линз и сдвига цвета.
+  if (hue == 0.0 && center1.z <= 0.0 && center2.z <= 0.0 && center3.z <= 0.0) {
+    gl_FragColor = texture2D(map, vUv);
+    return;
+  }
+
   vec2 uv = applySphericalLens(vUv, center1);
 
   uv = applySphericalLens(uv, center2);
@@ -215,6 +225,7 @@ export default class ScenePlaneMaterial extends RawShaderMaterial {
         bubble2: {value: bubbles[1]},
         bubble3: {value: bubbles[2]},
         strokeWidth: {value: 0.0},
+        aspect: {value: 1.0},
         time: {value: 0.0},
         speed: {value: motion.speed},
         amplitude: {value: motion.amplitude},
@@ -224,5 +235,36 @@ export default class ScenePlaneMaterial extends RawShaderMaterial {
       vertexShader,
       fragmentShader,
     });
+  }
+
+  setFrameSize(width, height) {
+    if (!width || !height) {
+      return;
+    }
+
+    this.uniforms.aspect.value = width / height;
+    this.uniforms.strokeWidth.value = STROKE_PX / height;
+  }
+
+  setHue(degrees) {
+    this.uniforms.hue.value = degrees;
+  }
+
+  setTime(time) {
+    this.uniforms.time.value = time;
+  }
+
+  setBubbles(bubbles) {
+    this.uniforms.bubble1.value.copy(bubbles[0]);
+    this.uniforms.bubble2.value.copy(bubbles[1]);
+    this.uniforms.bubble3.value.copy(bubbles[2]);
+  }
+
+  setPassThrough() {
+    this.setHue(0);
+    this.setTime(0);
+    this.uniforms.bubble1.value.set(0, 0, 0);
+    this.uniforms.bubble2.value.set(0, 0, 0);
+    this.uniforms.bubble3.value.set(0, 0, 0);
   }
 }
