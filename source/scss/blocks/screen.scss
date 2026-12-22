@@ -365,31 +365,25 @@
 .screen--game {
   position: relative;
   background-color: $c-dark;
+}
 
-  &::before {
-    content: "";
-    position: absolute;
-    right: -8.5rem;
-    bottom: 0;
-    width: 32.7rem;
-    height: 36.9rem;
-    background-image: url("../img/sonya.png");
-    background-repeat: no-repeat;
-    background-size: contain;
+.screen__sonya {
+  position: absolute;
+  right: -8.5rem;
+  bottom: 0;
+  width: 32.7rem;
+  height: 36.9rem;
+  object-fit: contain;
+  transform: translate(400px, 300px) rotate(-22deg) scale(0.3);
 
-    @include retina {
-      background-image: url("../img/sonya@2x.png");
-    }
+  @media (min-width: $stop-scaling) {
+    right: -85px;
+    width: 327px;
+    height: 369px;
+  }
 
-    @media (min-width: $stop-scaling) {
-      right: -85px;
-      width: 327px;
-      height: 369px;
-    }
-
-    @media (max-width: $tablet) and (orientation: portrait) {
-      opacity: 0;
-    }
+  @media (max-width: $tablet) and (orientation: portrait) {
+    opacity: 0;
   }
 }
 
