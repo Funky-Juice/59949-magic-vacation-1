@@ -1,0 +1,22 @@
+.DS_Store
+.cursor/
+.idea/
+.idea/*
+.vscode
+*.ai
+*.log
+*.pdf
+*.psd
+*.sublime*
+build/
+node_modules/
+npm-debug.*
+Thumbs.db
+
+# Локальный кэш учебника модулей 5–7, не для публичного репозитория
+docs/course/module-5/raw/
+docs/course/module-5/raw-html/
+docs/course/module-6/raw/
+docs/course/module-6/raw-html/
+docs/course/module-7/raw/
+docs/course/module-7/raw-html/
