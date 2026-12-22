@@ -3,6 +3,8 @@ import textTransform from './text-transform';
 import slider from './slider';
 import gameTimer from './game-timer';
 import {startSonyaAnimation, endSonyaAnimation} from './sonya-animation';
+import {hideGameResults} from './result';
+import {resetChat, stopChatSession} from './chat';
 
 slider();
 
@@ -31,6 +33,9 @@ export default () => {
 
     if (evt.detail.screenName !== `game`) {
       endSonyaAnimation();
+      stopChatSession();
+      hideGameResults();
+      gameTimer.reset();
     }
 
     if (evt.detail.screenName !== `prizes`) {
@@ -64,6 +69,8 @@ export default () => {
         textTransform(evt.detail.screenElement, `.rules__title`);
         break;
       case `game`:
+        hideGameResults();
+        resetChat();
         gameTimer.init();
         textTransform(evt.detail.screenElement, `.game__title`);
         startSonyaAnimation();

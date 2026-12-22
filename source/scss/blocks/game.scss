@@ -50,6 +50,7 @@
   font-size: 4.8rem;
   line-height: 0.906;
   letter-spacing: -0.04em;
+  transition: transform 0.25s ease-in 0s, opacity 0.25s ease-in 0s;
 
   @media (min-width: $stop-scaling) {
     font-size: 48px;
@@ -79,6 +80,7 @@
   font-size: 4.8rem;
   line-height: 0.906;
   letter-spacing: 0;
+  transition: transform 0.25s ease-in 0s, opacity 0.25s ease-in 0s;
 
   @media (min-width: $stop-scaling) {
     font-size: 48px;
@@ -116,9 +118,52 @@
   z-index: 100;
   opacity: 0.5;
   //display: none;
+  transition: opacity 0.25s ease-in 0s;
 }
 
 .game__button {
   margin: 0 30px 30px;
   display: block;
+}
+
+.game--transitioning-out {
+  .game__title {
+    opacity: 0;
+    transform: translateX(-8rem);
+  }
+
+  .game__counter {
+    opacity: 0;
+    transform: translateX(8rem);
+  }
+
+  .game__buttons {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .chat__body {
+    opacity: 0;
+  }
+
+  .chat__footer {
+    transform: translateY(calc(100% + 8rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game__title,
+  .game__counter,
+  .game__buttons,
+  .game__button {
+    transition: none;
+  }
+
+  .game--transitioning-out {
+    .game__title,
+    .game__counter,
+    .chat__footer {
+      transform: none;
+    }
+  }
 }
