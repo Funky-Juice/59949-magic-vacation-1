@@ -1,6 +1,6 @@
 # Модуль 6. Three.js, часть 1: 3D в браузере
 
-Это оглавление законченного модуля 6. Рабочая точка входа — [docs/course/module-7/progress.md](docs/course/module-7/progress.md).
+Это оглавление законченного модуля 6. Рабочая точка входа — [docs/course/module-8/progress.md](docs/course/module-8/progress.md).
 
 Точка входа между сессиями. Учебник сюда не пересказывается.
 
