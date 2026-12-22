@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
   z-index: 1;
   overflow: hidden;
 
@@ -11,7 +11,7 @@
   }
 
   @media (max-width: $tablet) and (orientation: portrait) {
-    min-height: calc(var(--vh, 1vh) * 100);
+    height: calc(var(--vh, 1vh) * 100);
   }
 
   @media (max-width: $tablet - 1) and (orientation: landscape) {
@@ -27,6 +27,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  min-height: 0;
   z-index: 1;
 }
 

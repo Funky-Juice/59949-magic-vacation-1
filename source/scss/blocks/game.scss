@@ -5,6 +5,7 @@
   margin: 0 auto;
   padding: 14.6rem 0 6rem;
   width: 100%;
+  min-height: 0;
 
   @media (min-width: $stop-scaling) {
     padding: 146px 0 60px;
