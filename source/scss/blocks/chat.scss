@@ -29,6 +29,7 @@
   max-height: calc(100vh - 33.9rem);
   max-width: 79.8rem;
   overflow-y: auto;
+  transition: opacity 0.25s ease-in 0s;
 
   @media (min-width: $stop-scaling) {
     padding: 0 59px 0;
@@ -37,7 +38,7 @@
   }
 
   @media (orientation: portrait) {
-    padding: 0 0 0;
+    padding: 0 0 0 4.4rem;
     max-height: calc(var(--vh, 1vh) * 100 - 22.4rem);
   }
 
@@ -46,7 +47,7 @@
   }
 
   @media (max-width: $mobile) and (orientation: landscape) {
-    padding: 0;
+    padding: 0 0 0 4rem;
     max-height: calc(var(--vh, 1vh) * 100 - 16rem);
   }
 }
@@ -154,12 +155,14 @@
     height: 4rem;
   }
 
-  span {
+  span,
+  .chat__placeholder-dot {
     margin: 0 0.65rem;
     width: 1rem;
     height: 1rem;
     background-color: $c-light;
     border-radius: 50%;
+    animation: chat-dot-wave 1.2s ease-in-out 0s infinite;
 
     @media (min-width: $stop-scaling) {
       margin: 0 6.5px;
@@ -178,11 +181,49 @@
     }
   }
 
+  span:nth-child(2),
+  .chat__placeholder-dot:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  span:nth-child(3),
+  .chat__placeholder-dot:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
   &--hidden {
-    opacity: 0;
+    display: none;
   }
 }
 
 .chat__footer {
   margin-top: auto;
+  transition: transform 0.25s ease-in 0s;
+}
+
+@keyframes chat-dot-wave {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.2;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__body,
+  .chat__footer {
+    transition: none;
+  }
+
+  .chat__placeholder span,
+  .chat__placeholder-dot {
+    animation: none;
+    opacity: 1;
+  }
 }
