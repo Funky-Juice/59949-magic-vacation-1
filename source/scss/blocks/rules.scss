@@ -206,6 +206,44 @@ $btn-delay: 0.2s;
   }
 }
 
+.rules__hint {
+  margin: 2.4rem 0 0;
+  padding: 0 5.8rem;
+  max-width: 96rem;
+  text-transform: uppercase;
+  font-size: 1.6rem;
+  line-height: 1.2;
+
+  @media (min-width: $stop-scaling) {
+    margin-top: 24px;
+    padding: 0 58px;
+    max-width: 960px;
+    font-size: 16px;
+  }
+
+  @media (max-width: $tablet) and (orientation: portrait) {
+    margin-top: 1.6rem;
+    padding: 0 2.5rem;
+    font-size: 1.4rem;
+  }
+
+  @media (max-width: $tablet) and (orientation: landscape) {
+    margin-top: 1.2rem;
+    padding: 0 2rem;
+    font-size: 1.4rem;
+  }
+
+  @media (max-width: $mobile) and (orientation: landscape) {
+    margin-top: 0.8rem;
+    padding: 0;
+    font-size: 1.2rem;
+  }
+
+  @media (min-width: #{$tablet + 1}) and (max-height: 880px) {
+    margin-top: 1.2rem;
+  }
+}
+
 .rules__link {
   position: absolute;
   bottom: 6rem;
