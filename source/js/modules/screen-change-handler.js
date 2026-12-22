@@ -2,6 +2,7 @@ import {initSVGAnimation, animatePrizesCount, stopPrizesAnimation, isPrizesAnima
 import textTransform from './text-transform';
 import slider from './slider';
 import Timer from './game-timer';
+import {startSonyaAnimation, endSonyaAnimation} from './sonya-animation';
 
 const timer = new Timer();
 
@@ -28,6 +29,10 @@ export default () => {
   document.body.addEventListener(`screenChanged`, (evt) => {
     if (timer.requestId) {
       timer.destroy();
+    }
+
+    if (evt.detail.screenName !== `game`) {
+      endSonyaAnimation();
     }
 
     if (evt.detail.screenName !== `prizes`) {
@@ -63,6 +68,7 @@ export default () => {
       case `game`:
         timer.init();
         textTransform(evt.detail.screenElement, `.game__title`);
+        startSonyaAnimation();
         break;
       default:
         break;

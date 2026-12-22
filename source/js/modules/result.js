@@ -1,5 +1,6 @@
 import {startTripScene, stopTripScene} from './canvas/trip/index.js';
 import {startLoseScene, stopLoseScene} from './canvas/lose/index.js';
+import {startSonyaAnimation, endSonyaAnimation} from './sonya-animation';
 
 export default () => {
   const showResultEls = document.querySelectorAll(`.js-show-result`);
@@ -29,6 +30,7 @@ export default () => {
       const target = showResultEls[i].getAttribute(`data-target`);
 
       hideResults();
+      endSonyaAnimation();
 
       const targetEl = [].slice.call(results).filter(function (el) {
         return el.getAttribute(`id`) === target;
@@ -59,6 +61,7 @@ export default () => {
   if (playBtn) {
     playBtn.addEventListener(`click`, function () {
       hideResults();
+      startSonyaAnimation();
       document.getElementById(`messages`).innerHTML = ``;
       document.getElementById(`message-field`).focus();
     });
