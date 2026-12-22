@@ -1,4 +1,5 @@
 .game {
+  position: relative;
   flex-grow: 1;
   display: flex;
   flex-direction: column;
@@ -113,17 +114,100 @@
 }
 
 .game__buttons {
-  position: fixed;
+  position: absolute;
+  top: 20.4rem;
   left: 0;
-  z-index: 100;
-  opacity: 0.5;
-  //display: none;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
   transition: opacity 0.25s ease-in 0s;
+
+  @media (min-width: $stop-scaling) {
+    top: 204px;
+  }
+
+  @media (max-width: $tablet) and (orientation: portrait) {
+    top: 11.2rem;
+  }
+
+  @media (max-width: $tablet) and (orientation: landscape) {
+    top: 14.4rem;
+  }
+
+  @media (max-width: $mobile) and (orientation: landscape) {
+    top: 8.6rem;
+  }
 }
 
 .game__button {
-  margin: 0 30px 30px;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  width: 4.8rem;
+  height: 4.8rem;
+  overflow: hidden;
+  color: $c-dark;
+  background-color: $c-light;
+  border: 2px solid $c-light;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.3s ease-out 0s, background-color 0.3s ease-out 0s, border-color 0.3s ease-out 0s;
+
+  @media (min-width: $stop-scaling) {
+    margin-bottom: 12px;
+    width: 48px;
+    height: 48px;
+  }
+
+  @media (max-width: $tablet) and (orientation: portrait) {
+    margin-bottom: 0.8rem;
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+
+  @media (max-width: $mobile) and (orientation: landscape) {
+    margin-bottom: 0.6rem;
+    width: 3.2rem;
+    height: 3.2rem;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &[data-target="result"] img {
+    transform: scale(1.2) translateX(5%) translateY(-2%);
+  }
+
+  &[data-target="result2"] img {
+    transform: scale(1) translateX(-5%) translateY(0%);
+  }
+
+  &[data-target="result3"] img {
+    transform: scale(2) translateX(8%) translateY(-3%);
+  }
+
+  &:hover {
+    color: $c-purple;
+  }
+
+  &:focus {
+    color: $c-purple;
+    border-color: $c-purple;
+    outline: none;
+  }
+
+  &:active,
+  &:active:focus {
+    color: $c-light;
+    background-color: $c-purple;
+    border-color: $c-purple;
+  }
 }
 
 .game--transitioning-out {
