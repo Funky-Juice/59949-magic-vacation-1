@@ -1,10 +1,8 @@
 import {initSVGAnimation, animatePrizesCount, stopPrizesAnimation, isPrizesAnimationComplete} from './prizes-svg';
 import textTransform from './text-transform';
 import slider from './slider';
-import Timer from './game-timer';
+import gameTimer from './game-timer';
 import {startSonyaAnimation, endSonyaAnimation} from './sonya-animation';
-
-const timer = new Timer();
 
 slider();
 
@@ -27,8 +25,8 @@ export default () => {
   };
 
   document.body.addEventListener(`screenChanged`, (evt) => {
-    if (timer.requestId) {
-      timer.destroy();
+    if (gameTimer.requestId) {
+      gameTimer.destroy();
     }
 
     if (evt.detail.screenName !== `game`) {
@@ -66,7 +64,7 @@ export default () => {
         textTransform(evt.detail.screenElement, `.rules__title`);
         break;
       case `game`:
-        timer.init();
+        gameTimer.init();
         textTransform(evt.detail.screenElement, `.game__title`);
         startSonyaAnimation();
         break;
